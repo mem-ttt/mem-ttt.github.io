@@ -103,6 +103,8 @@ a.preprint { color: #ffdfae; text-underline-offset: .23em; }
 .method-grid { margin-top: 2rem; display: grid; grid-template-columns: .85fr 1.25fr; gap: clamp(2rem, 5vw, 5rem); align-items: center; }
 .method-body p, .section-lede, .film-desc { font-size: 1.02rem; line-height: 1.65; }
 .method-body p + p { margin-top: .8rem; }
+.film-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1.3rem; margin-top: 1.2rem; }
+.film-links .text-action { margin-top: 0; }
 .text-action { display: inline-flex; align-items: center; gap: .55rem; margin-top: 1.2rem; color: var(--blue); font-weight: 600; font-size: .92rem; text-decoration: underline; text-underline-offset: .22em; }
 .expand-icon { display: inline-block; width: .9rem; height: .85rem; border: 1px solid currentColor; box-shadow: -2px 2px var(--paper), -3px 3px currentColor; }
 .method-figure { background: white; border: 1px solid var(--rule); }
