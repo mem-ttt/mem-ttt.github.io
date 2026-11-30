@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Mem-TTT Figure 3 shows how visual and action writers learn from timestamped recall and supply hierarchical memory to a pretrained action expert.">
+  <title>Method and Figure 3 · Mem-TTT</title>
+  <link rel="icon" href="assets/memory-mark.png"><link rel="stylesheet" href="assets/type/font-faces.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="method-figure.css">
+  <script defer src="method-figure.js"></script>
+  <link rel="stylesheet" href="viewport-reveal.css"><script defer src="viewport-reveal.js"></script>
+</head>
+<body class="mf-page" id="top">
+  <a class="skip" href="#main">Skip to method</a>
+  <header class="mf-nav"><div class="wrap">
+    <span class="brand"><img src="assets/memory-mark.png" alt="" width="26" height="26">Mem-TTT</span>
+    <nav aria-label="Project navigation"><a class="mf-back" href="index.html#architecture">Back to project</a></nav>
+  </div></header>
+  <main id="main" class="wrap mf-main">
+    <div class="mf-heading">
+      <h1>The Mem-TTT memory bank</h1>
+      <p>Two writers learn to recall earlier observations and actions, then supply the policy with summaries at several timescales.</p>
+    </div>
+    <figure id="full-figure" class="mf-full" data-reveal="figure">
+      <div class="mf-full-image">
+        <a href="assets/architecture-figure/full.webp" class="mf-image-link" data-zoom-name="Figure 3 · Full architecture" aria-label="Enlarge Figure 3, the complete Mem-TTT architecture" title="Enlarge Figure 3">
+          <img fetchpriority="high" src="assets/architecture-figure/full.webp" width="3465" height="2016" alt="Figure 3. Panel (a) shows visual and action writers trained by timestamped recall. Panel (b) shows Short writes, Long merges and gated readout by an action expert.">
+        </a>
+      </div>
+      <figcaption><span><b>Figure 3.</b> Blue denotes vision, amber action and green recall supervision.</span>
+        <a href="assets/architecture-figure/figure-3.pdf" download="Mem-TTT-Figure-3.pdf" data-figure-download>Download PDF</a></figcaption>
+    </figure>
+    <details id="training" class="mf-part" name="figure-detail">
+      <summary><h2 id="training-title">Figure 3a · Recall training</h2></summary>
+      <div class="mf-panel" data-panel="training">
+        <div class="mf-tabs" role="group" aria-label="Figure 3a · Recall training details" hidden>
+          <button id="tab-training-writes" type="button" data-panel-view="training-writes" aria-controls="plate-training-writes" aria-pressed="true">Gradient writes</button>
+          <button id="tab-training-recall" type="button" data-panel-view="training-recall" aria-controls="plate-training-recall" aria-pressed="false">Recall targets</button>
+          <button id="tab-training-stages" type="button" data-panel-view="training-stages" aria-controls="plate-training-stages" aria-pressed="false">Cached training</button>
+        </div>
+        <figure id="plate-training-writes" data-plate="training-writes" class="mf-plate mf-detail">
+          <a href="assets/architecture-figure/training-writes.webp" data-zoom-name="Figure 3a · Gradient writes" class="mf-image-link" aria-label="Enlarge gradient writes" title="Enlarge view">
+            <img src="assets/architecture-figure/training-writes.webp" width="1379" height="1134" loading="lazy" alt="Four visual and action updates feed a spatial anchor readout.">
+          </a>
+          <figcaption><span class="mf-caption-copy">After four gradient steps, each writer reads out one token per cell of a 4 × 4 grid.</span></figcaption>
+        </figure>
+        <figure id="plate-training-recall" data-plate="training-recall" class="mf-plate mf-detail">
+          <a href="assets/architecture-figure/training-recall.webp" data-zoom-name="Figure 3a · Recall targets" class="mf-image-link" aria-label="Enlarge recall targets" title="Enlarge view">
+            <img src="assets/architecture-figure/training-recall.webp" width="1395" height="1134" loading="lazy" alt="Two decoders reconstruct visual features and commands at the same past write.">
+          </a>
+          <figcaption><span class="mf-caption-copy">A timestamp selects the visual features and executed commands from the same demonstration.</span></figcaption>
+        </figure>
+        <figure id="plate-training-stages" data-plate="training-stages" class="mf-plate mf-detail">
+          <a href="assets/architecture-figure/training-stages.webp" data-zoom-name="Figure 3a · Cached training" class="mf-image-link" aria-label="Enlarge cached training" title="Enlarge view">
+            <img src="assets/architecture-figure/training-stages.webp" width="650" height="1029" loading="lazy" alt="Three training stages with frozen summaries cached between stages.">
+          </a>
+          <figcaption><span class="mf-caption-copy">Freezing the writers lets us cache the memory available before each decision and train the policy on shuffled decisions.</span></figcaption>
+        </figure>
+      </div>
+    </details>
+    <details id="inference" class="mf-part" name="figure-detail">
+      <summary><h2 id="inference-title">Figure 3b · Online inference</h2></summary>
+      <div class="mf-panel" data-panel="inference">
+        <div class="mf-tabs" role="group" aria-label="Figure 3b · Online inference details" hidden>
+          <button id="tab-inference-short" type="button" data-panel-view="inference-short" aria-controls="plate-inference-short" aria-pressed="true">Short windows</button>
+          <button id="tab-inference-long" type="button" data-panel-view="inference-long" aria-controls="plate-inference-long" aria-pressed="false">Long hierarchy</button>
+          <button id="tab-inference-read" type="button" data-panel-view="inference-read" aria-controls="plate-inference-read" aria-pressed="false">Gated readout</button>
+        </div>
+        <figure id="plate-inference-short" data-plate="inference-short" class="mf-plate mf-detail">
+          <a href="assets/architecture-figure/inference-short.webp" data-zoom-name="Figure 3b · Short windows" class="mf-image-link" aria-label="Enlarge short windows" title="Enlarge view">
+            <img src="assets/architecture-figure/inference-short.webp" width="1477" height="844" loading="lazy" alt="Staggered Short writers receive visual features and executed commands.">
+          </a>
+          <figcaption><span class="mf-caption-copy">Staggered windows keep the latest four writes available at each read.</span></figcaption>
+        </figure>
+        <figure id="plate-inference-long" data-plate="inference-long" class="mf-plate mf-detail">
+          <a href="assets/architecture-figure/inference-long.webp" data-zoom-name="Figure 3b · Long hierarchy" class="mf-image-link" aria-label="Enlarge long hierarchy" title="Enlarge view">
+            <img src="assets/architecture-figure/inference-long.webp" width="1160" height="832" loading="lazy" alt="Four Short-4 nodes merge into a Long-16, and four Long-16 nodes merge into a Long-64.">
+          </a>
+          <figcaption><span class="mf-caption-copy">When the memory budget fills, the oldest four aligned siblings merge into one summary.</span></figcaption>
+        </figure>
+        <figure id="plate-inference-read" data-plate="inference-read" class="mf-plate mf-detail">
+          <a href="assets/architecture-figure/inference-read.webp" data-zoom-name="Figure 3b · Gated readout" class="mf-image-link" aria-label="Enlarge gated readout" title="Enlarge view">
+            <img src="assets/architecture-figure/inference-read.webp" width="1225" height="844" loading="lazy" alt="Short and Long summaries enter the GR00T action expert through gated connections.">
+          </a>
+          <figcaption><span class="mf-caption-copy">GR00T reads memory through gated cross-attention, while π₀.₅ uses it to scale and shift action-expert activations.</span></figcaption>
+        </figure>
+      </div>
+    </details>
+  </main>
+  <dialog class="mf-dialog" aria-labelledby="mf-zoom-title"><div class="mf-dialog-head"><h2 id="mf-zoom-title">Figure 3</h2><form method="dialog"><button type="submit" autofocus>Close</button></form></div>
+    <div class="mf-zoom-tools" role="group" aria-label="Image zoom"><button type="button" data-scale="down" aria-label="Zoom out">−</button><output data-scale-label aria-live="polite">100%</output><button type="button" data-scale="up" aria-label="Zoom in">+</button><button type="button" data-scale="fit">Fit</button></div>
+    <div class="mf-zoom-view" tabindex="0" aria-label="Magnified figure. Scroll horizontally or vertically to explore."><img data-viewer-image alt=""></div>
+  </dialog>
+</body></html>

@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mem-TTT · Plug-in Memory for Pretrained VLAs</title>
+  <meta name="description" content="Mem-TTT equips pretrained vision-language-action policies with a memory of what the robot saw and did. Method, experiments and narrated project film.">
+  <meta name="author" content="Mingzhe Ye, Xiao Xia, Congsheng Xu, Zhongxi Chen, Jianbo Zhou, Wenchao Yue, Xinjun Sheng, Zhijie Deng">
+  <meta name="theme-color" content="#142c38">
+  <meta property="og:title" content="Mem-TTT: Plug-in Memory for Pretrained VLAs via Recall-Supervised Test-Time Training">
+  <meta property="og:description" content="Project film, memory architecture and real-robot experiments.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/png" href="assets/memory-mark.png">
+  <link rel="stylesheet" href="assets/type/font-faces.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="story.css">
+  <link rel="stylesheet" href="memory-tree.css">
+  <link rel="stylesheet" href="rollouts.css">
+  <link rel="stylesheet" href="feature.css">
+  <link rel="stylesheet" href="diagnostics.css">
+  <link rel="stylesheet" href="success-charts.css">
+  <link rel="stylesheet" href="ablations.css">
+  <link rel="stylesheet" href="field-guide.css">
+  <link rel="stylesheet" href="motivation.css">
+  <link rel="stylesheet" href="method-story.css">
+  <link rel="stylesheet" href="fast-weights.css">
+  <script defer src="fast-weights.js"></script>
+  <script defer src="spring.js"></script>
+  <script defer src="motivation.js"></script>
+  <script defer src="method-story.js"></script>
+  <link rel="stylesheet" href="overview-figure.css">
+  <link rel="stylesheet" href="recall-compare.css">
+  <link rel="stylesheet" href="paper-heading.css">
+  <link rel="stylesheet" href="citation.css">
+  <script defer src="recall-compare.js"></script>
+  <script defer src="overview-figure.js"></script>
+  <script defer src="memory-tree.js"></script>
+  <script defer src="rollouts.js"></script>
+  <script defer src="release.js"></script>
+  <script defer src="citation.js"></script>
+  <script defer src="site.js"></script>
+  <script defer src="diagnostics.js"></script>
+  <script defer src="success-charts.js"></script>
+  <script defer src="ablations.js"></script>
+  <script defer src="systems.js"></script>
+  <script defer src="scene-write.js"></script>
+  <script defer src="scene-recall.js"></script>
+  <script defer src="memory-scenes.js"></script>
+  <script defer src="reading.js"></script>
+  <script defer src="reading-stops.js"></script>
+  <link rel="stylesheet" href="viewport-reveal.css">
+  <script defer src="viewport-reveal.js"></script>
+
+</head>
+<body class="feature-page">
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header" id="top">
+  <div class="wrap mast">
+    <a class="brand" href="#top" aria-label="Mem-TTT, top of page"><img src="assets/memory-mark.png" width="28" height="28" alt="">Mem-TTT</a>
+    <nav aria-label="Page sections"><a href="#film">Film</a><a href="#method">Method</a><a href="#probe">Recall probe</a><a href="#experiments">Results</a><a href="#hardware">Robot trials</a></nav>
+  </div>
+</header>
+<main id="content">
+  <section id="opening" class="hero cinema" aria-labelledby="hero-title">
+    <div class="hero-backdrop">
+      <div class="hero-media"><video id="cue-video" muted playsinline loop preload="metadata" poster="assets/opening/field-sequence.webp" width="1920" height="1080" aria-label="Robot and simulation clips from Match Object, Cover Blocks and Press Button"><source src="assets/opening/field-sequence.mp4" type="video/mp4"></video></div>
+    </div>
+    <div class="wrap hero-stage">
+      <div class="hero-copy">
+        <h1 id="hero-title"><span class="paper-name">Mem-TTT<span class="sr-only">: </span></span><span class="paper-title">Plug-in Memory for Pretrained VLAs via <span class="title-word">Recall-Supervised</span> <span class="title-word">Test-Time</span> Training</span></h1>
+        <div class="hero-credits" id="paper" role="group" aria-labelledby="authors-title">
+          <span id="authors-title" class="sr-only">Authors and affiliations</span>
+          <ul class="authors" id="authors" aria-label="Authors">
+            <li>Mingzhe Ye<sup>1,2</sup></li>
+            <li>Xiao Xia<sup>1,2</sup></li>
+            <li>Congsheng Xu<sup>1,2</sup></li>
+            <li>Zhongxi Chen<sup>1,2</sup></li>
+            <li>Jianbo Zhou<sup>1,3</sup></li>
+            <li>Wenchao Yue<sup>1,4</sup></li>
+            <li>Xinjun Sheng<sup>2</sup></li>
+            <li>Zhijie Deng<sup>1,2</sup></li>
+          </ul>
+          <ul class="affiliations" aria-label="Affiliations">
+            <li><sup>1</sup> Sharpa Robotics</li>
+            <li><sup>2</sup> Shanghai Jiao Tong University</li>
+            <li><sup>3</sup> South China University of Technology</li>
+            <li><sup>4</sup> The Chinese University of Hong Kong</li>
+          </ul>
+        </div>
+        <div class="hero-actions">
+          <a class="button primary" href="#film" data-play="0"><span class="play" aria-hidden="true"></span>Watch project film</a>
+          <a id="paper-resource" class="preprint" href="https://arxiv.org/abs/2611.35793">Read on arXiv</a>
+        </div>
+      </div>
+    </div>
+    <div class="cue-transport"><div class="wrap cue-row">
+      <button type="button" id="cue-toggle" aria-controls="cue-video" aria-label="Play clips" title="Play clips"><span aria-hidden="true" class="transport-symbol"></span></button>
+      <div class="cue-shots" role="group" aria-label="Choose an experiment">
+        <span class="cue-highlight" aria-hidden="true"></span>
+        <button type="button" data-cue="0.45" title="Real robot · 3× speed" aria-label="Match Object, real robot at 3× speed" aria-controls="cue-video" aria-pressed="true">Match Object</button>
+        <button type="button" data-cue="4.40" title="Simulation demonstration" aria-label="Cover Blocks, simulation demonstration" aria-controls="cue-video" aria-pressed="false">Cover Blocks</button>
+        <button type="button" data-cue="8.00" title="Real robot · 2× speed" aria-label="Press Button, real robot at 2× speed" aria-controls="cue-video" aria-pressed="false">Press Button</button>
+      </div>
+    </div></div>
+  </section>
+<section id="motivation" class="mot-chapter" data-mot-chapter aria-labelledby="mot-title">
+  <div class="mot-scroll">
+    <div class="mot-stage">
+      <div class="mot-inner">
+        <header class="mot-copy" data-reveal="heading">
+          <h2 id="mot-title">Which can goes on the tray?</h2>
+        </header>
+        <div class="mot-view" data-reveal="board">
+          <div class="mot-compare" role="group" aria-label="Two real-robot trials at corresponding stages">
+            <article class="mot-beat" id="mot-see" aria-label="See the cue">
+              <div class="mot-images">
+                <figure class="mot-image mot-red">
+                  <figcaption><i aria-hidden="true"></i>Red reference</figcaption>
+                  <div class="mot-frame"><img src="assets/motivation/red-see.webp" alt="The robot holds a red can at the opening of the box." loading="lazy" decoding="async" width="960" height="680"><i class="mot-target" style="--mot-x:66%;--mot-y:39%;--mot-w:16%;--mot-h:24%" aria-hidden="true"></i></div>
+                </figure>
+                <figure class="mot-image mot-black">
+                  <figcaption><i aria-hidden="true"></i>Black reference</figcaption>
+                  <div class="mot-frame"><img src="assets/motivation/black-see.webp" alt="The same camera angle shows the robot holding a black can at the opening." loading="lazy" decoding="async" width="960" height="680"><i class="mot-target" style="--mot-x:56%;--mot-y:52%;--mot-w:19%;--mot-h:23%" aria-hidden="true"></i></div>
+                </figure>
+              </div>
+              <div class="mot-caption"><p>Match the color of the can in the box.</p></div>
+            </article>
+            <article class="mot-beat" id="mot-cover" aria-label="Cover it">
+              <div class="mot-images">
+                <figure class="mot-image mot-red">
+                  <figcaption><i aria-hidden="true"></i>Red reference</figcaption>
+                  <div class="mot-frame"><img src="assets/motivation/red-cover.webp" alt="The lid is closed. A red can and a black can stand beside the empty tray." loading="lazy" decoding="async" width="960" height="680"><i class="mot-target" style="--mot-x:79%;--mot-y:31%;--mot-w:34%;--mot-h:58%" aria-hidden="true"></i></div>
+                </figure>
+                <figure class="mot-image mot-black">
+                  <figcaption><i aria-hidden="true"></i>Black reference</figcaption>
+                  <div class="mot-frame"><img src="assets/motivation/black-cover.webp" alt="The lid is closed. A red can and a black can also stand beside this empty tray." loading="lazy" decoding="async" width="960" height="680"><i class="mot-target" style="--mot-x:77%;--mot-y:34%;--mot-w:35%;--mot-h:58%" aria-hidden="true"></i></div>
+                </figure>
+              </div>
+              <div class="mot-caption"><p>Once the lids close, both tables show the same choices.</p></div>
+            </article>
+            <article class="mot-beat" id="mot-choose" aria-label="Choose from memory">
+              <div class="mot-images">
+                <figure class="mot-image mot-red">
+                  <figcaption><i aria-hidden="true"></i>Red reference</figcaption>
+                  <div class="mot-frame"><img src="assets/motivation/red-choose.webp" alt="The robot places the matching red can on the tray." loading="lazy" decoding="async" width="960" height="680"><i class="mot-target" style="--mot-x:32%;--mot-y:37%;--mot-w:16%;--mot-h:35%" aria-hidden="true"></i></div>
+                </figure>
+                <figure class="mot-image mot-black">
+                  <figcaption><i aria-hidden="true"></i>Black reference</figcaption>
+                  <div class="mot-frame"><img src="assets/motivation/black-choose.webp" alt="The robot places the matching black can on the tray." loading="lazy" decoding="async" width="960" height="680"><i class="mot-target" style="--mot-x:32%;--mot-y:43%;--mot-w:15%;--mot-h:31%" aria-hidden="true"></i></div>
+                </figure>
+              </div>
+              <div class="mot-caption"><p>The earlier color determines the pick.</p></div>
+            </article>
+          </div>
+          <div class="mot-steps" hidden role="group" aria-label="Explore the trials by stage">
+            <button type="button" data-mot-index="0" aria-controls="mot-see" aria-pressed="true">See the cue</button>
+            <button type="button" data-mot-index="1" aria-controls="mot-cover" aria-pressed="false">Cover it</button>
+            <button type="button" data-mot-index="2" aria-controls="mot-choose" aria-pressed="false">Choose from memory</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="paper-overview" class="ovf-section" aria-labelledby="ovf-title">
+  <div class="ovf-wrap" data-reading-stop="overview">
+    <header class="ovf-head" data-reveal="heading">
+      <h2 id="ovf-title">The Mem-TTT memory bank</h2>
+      <div class="ovf-actions">
+        <button id="ovf-command" type="button" aria-controls="ovf-reel" hidden>Play animation</button>
+      </div>
+    </header>
+    <figure class="ovf-figure">
+      <a class="ovf-full" href="assets/paper-overview.png" data-paper-figure="Figure 1 · Mem-TTT overview" aria-label="Enlarge the complete four-panel Figure 1">
+        <span class="ovf-sheet">
+          <img src="assets/paper-overview.png" loading="lazy" decoding="async" width="2450" height="1016" alt="Figure 1 connects an occluded cue to hierarchical recall, four fast-weight writes, gated integration with a VLA, and measured gains in success and training speed.">
+          <video id="ovf-reel" muted playsinline preload="none" width="1800" height="746" aria-hidden="true" tabindex="-1" data-ovf-src="assets/overview-figure/figure-reveal.mp4" data-ovf-poster="assets/overview-figure/reveal-poster.webp"></video>
+        </span>
+        <span class="ovf-zoom-icon" aria-hidden="true"><i></i></span>
+      </a>
+      <figcaption class="ovf-resources">
+        <details class="ovf-guide">
+          <summary>Figure 1 notes</summary>
+          <div class="ovf-notes">
+            <div class="ovf-note" data-reveal="group">
+              <div class="ovf-mobile ovf-timeline">
+                <div class="ovf-pan" id="ovf-pan" tabindex="0" role="region" aria-label="Panel a, episode timeline. Scroll horizontally to inspect the complete timeline and its readouts.">
+                  <img src="assets/overview-figure/panel-a.webp" width="2450" height="471" loading="lazy" alt="Four observations show colored blocks being covered. Short-4, Long-16 and Long-64 summaries feed a later readout. The right side pairs simulation and real-robot recall examples.">
+                </div>
+                <div class="ovf-stops" role="group" aria-label="Inspect a part of panel a" hidden>
+                  <button type="button" data-ovf-stop="0" aria-controls="ovf-pan" aria-pressed="true">Early cue</button>
+                  <button type="button" data-ovf-stop="1" aria-controls="ovf-pan" aria-pressed="false">Hidden cue</button>
+                  <button type="button" data-ovf-stop="2" aria-controls="ovf-pan" aria-pressed="false">Readouts</button>
+                </div>
+              </div>
+              <h3><span>(a)</span> Memory across an episode</h3>
+              <p>After occlusion, a summary retains the earlier block layout.</p>
+            </div>
+            <div class="ovf-note" data-reveal="group">
+              <img class="ovf-mobile ovf-part" src="assets/overview-figure/panel-b.webp" width="844" height="533" loading="lazy" alt="Four 8-by-8 fast-weight updates add to the cumulative change. The four association losses fall by 62, 65, 74 and 72 percent.">
+              <h3><span>(b)</span> Four writes to fast weights</h3>
+              <p>Four writes reduce loss on stored key–value pairs by 62–74%.</p>
+            </div>
+            <div class="ovf-note" data-reveal="group">
+              <img class="ovf-mobile ovf-part" src="assets/overview-figure/panel-c.webp" width="848" height="533" loading="lazy" alt="The frozen vision–language model supplies tokens to Mem-TTT. The action expert supplies executed actions and receives memory summaries through a learned gate.">
+              <h3><span>(c)</span> Policy readout</h3>
+              <p>Gated adapters feed both streams to the action expert.</p>
+            </div>
+            <div class="ovf-note" data-reveal="group">
+              <img class="ovf-mobile ovf-part" src="assets/overview-figure/panel-d.webp" width="748" height="533" loading="lazy" alt="Success improves on RMBench, RoboMME and real hardware. Cached and joint GR00T training cost 0.174 and 1.230 seconds per step, respectively.">
+              <h3><span>(d)</span> Success and training cost</h3>
+              <p>With 64 writes, caching cuts a GR00T update from 1.230 to 0.174 seconds.</p>
+            </div>
+          </div>
+        </details>
+        <details class="abstract"><summary>Abstract</summary>
+          <div><p>Test-time training (TTT) equips vision-language-action (VLA) policies with episodic memory by adapting fast weights online. However, training one flat state end to end with the action loss can overwrite early cues, leaves retention unsupervised, and forces slow sequential optimization.</p>
+          <p>We present <strong>Mem-TTT</strong>, a plug-in, self-supervised multimodal memory bank for pretrained VLAs. Parallel visual and action streams write frozen-VLM tokens and executed action chunks into bounded short-window fast-weight encoders, then recursively fold completed windows into a hierarchical merge tree in logarithmic depth. Supervised via timestamped recall to reconstruct past visual features and actions from raw demonstrations, memory learning decouples from policy control, unlocking exact offline causal caching and 7.1× faster policy optimization steps via near-zero-initialized gated adapters.</p>
+          <p>Across VLA backbones, Mem-TTT boosts GR00T N1.7 on RMBench from 23.4% to 79.9%, nearly doubles π<sub>0.5</sub> success on RoboMME while outperforming the benchmark’s end-to-end TTT baseline by 12.7 points, and lifts four-task mean success on real-robot bimanual dexterous manipulation from 33.5% to 77.8%.</p></div>
+        </details>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+<section id="fast-weights" class="fw-section" aria-labelledby="fw-heading" data-fw-section>
+  <div class="wrap section">
+    <h2 class="section-title" id="fw-heading" data-reveal="ink">Four gradient writes</h2>
+    <p class="fw-intro">The grid tracks 64 visual weights in one Cover Blocks demonstration.</p>
+    <figure class="fw-board" data-fw-board>
+      <div class="fw-toolbar" hidden>
+        <div class="fw-writes chapter-switch" role="group" aria-label="Inspect a measured write">
+          <button type="button" data-fw-write="0" aria-pressed="true">Write 1</button>
+          <button type="button" data-fw-write="1" aria-pressed="false">Write 2</button>
+          <button type="button" data-fw-write="2" aria-pressed="false">Write 3</button>
+          <button type="button" data-fw-write="3" aria-pressed="false">Write 4</button>
+        </div>
+        <button type="button" class="fw-transport" data-fw-play aria-label="Play the four-write sequence"><i aria-hidden="true"></i><span>Play all</span></button>
+      </div>
+      <div class="fw-stage">
+        <div class="fw-feed">
+          <h3>Camera <span data-fw-step>· Step 420</span></h3>
+          <div class="fw-photo-wrap"><img src="assets/fast-weights/observation-420.jpg" width="560" height="420" alt="Cover Blocks at control step 420." data-fw-image="0" data-fw-photo><img src="assets/fast-weights/observation-425.jpg" width="560" height="420" alt="Cover Blocks at control step 425." data-fw-image="1" aria-hidden="true" style="opacity:0"><img src="assets/fast-weights/observation-430.jpg" width="560" height="420" alt="Cover Blocks at control step 430." data-fw-image="2" aria-hidden="true" style="opacity:0"><img src="assets/fast-weights/observation-435.jpg" width="560" height="420" alt="Cover Blocks at control step 435." data-fw-image="3" aria-hidden="true" style="opacity:0"></div>
+        </div>
+        <div class="fw-link" aria-hidden="true"><i></i></div>
+        <div class="fw-memory">
+          <h3>Visual fast weights</h3>
+          <div class="fw-map" data-fw-map role="group" aria-label="Eight-by-eight patch of the second-layer weight matrix." aria-describedby="fw-cell">
+            <div class="fw-pixels" data-fw-pixels aria-hidden="true"><i data-fw-index="0" style="background-color:#f0ebe7"></i><i data-fw-index="1" style="background-color:#d5e1e4"></i><i data-fw-index="2" style="background-color:#f2f2f0"></i><i data-fw-index="3" style="background-color:#f0ede9"></i><i data-fw-index="4" style="background-color:#ede5df"></i><i data-fw-index="5" style="background-color:#ebeeee"></i><i data-fw-index="6" style="background-color:#f0eeea"></i><i data-fw-index="7" style="background-color:#e3e9ea"></i><i data-fw-index="8" style="background-color:#eff1f0"></i><i data-fw-index="9" style="background-color:#cad9df"></i><i data-fw-index="10" style="background-color:#d4e0e3"></i><i data-fw-index="11" style="background-color:#dde6e8"></i><i data-fw-index="12" style="background-color:#b3cbd5"></i><i data-fw-index="13" style="background-color:#bed2da"></i><i data-fw-index="14" style="background-color:#e7ecec"></i><i data-fw-index="15" style="background-color:#e1e8e9"></i><i data-fw-index="16" style="background-color:#d8e2e5"></i><i data-fw-index="17" style="background-color:#c1d4db"></i><i data-fw-index="18" style="background-color:#efe9e5"></i><i data-fw-index="19" style="background-color:#a9c4d1"></i><i data-fw-index="20" style="background-color:#4c89a7"></i><i data-fw-index="21" style="background-color:#a5c2cf"></i><i data-fw-index="22" style="background-color:#c0d3db"></i><i data-fw-index="23" style="background-color:#e9eded"></i><i data-fw-index="24" style="background-color:#efe9e5"></i><i data-fw-index="25" style="background-color:#d79f85"></i><i data-fw-index="26" style="background-color:#c76c43"></i><i data-fw-index="27" style="background-color:#ece0d9"></i><i data-fw-index="28" style="background-color:#e5cbbd"></i><i data-fw-index="29" style="background-color:#e3c5b6"></i><i data-fw-index="30" style="background-color:#f0edea"></i><i data-fw-index="31" style="background-color:#e9d5cb"></i><i data-fw-index="32" style="background-color:#eadbd2"></i><i data-fw-index="33" style="background-color:#daa992"></i><i data-fw-index="34" style="background-color:#dcae98"></i><i data-fw-index="35" style="background-color:#e2c0b0"></i><i data-fw-index="36" style="background-color:#d08765"></i><i data-fw-index="37" style="background-color:#dcae98"></i><i data-fw-index="38" style="background-color:#e7cfc3"></i><i data-fw-index="39" style="background-color:#ebddd5"></i><i data-fw-index="40" style="background-color:#ece0d8"></i><i data-fw-index="41" style="background-color:#dbab95"></i><i data-fw-index="42" style="background-color:#e5c9bb"></i><i data-fw-index="43" style="background-color:#e4c7b8"></i><i data-fw-index="44" style="background-color:#ce8361"></i><i data-fw-index="45" style="background-color:#daa890"></i><i data-fw-index="46" style="background-color:#e9d6cb"></i><i data-fw-index="47" style="background-color:#e9d7cd"></i><i data-fw-index="48" style="background-color:#e5eaeb"></i><i data-fw-index="49" style="background-color:#bacfd8"></i><i data-fw-index="50" style="background-color:#f1f1ef"></i><i data-fw-index="51" style="background-color:#cbdae0"></i><i data-fw-index="52" style="background-color:#689bb4"></i><i data-fw-index="53" style="background-color:#b7cdd7"></i><i data-fw-index="54" style="background-color:#d0dde2"></i><i data-fw-index="55" style="background-color:#dde6e8"></i><i data-fw-index="56" style="background-color:#f0ece8"></i><i data-fw-index="57" style="background-color:#ede3dd"></i><i data-fw-index="58" style="background-color:#bacfd8"></i><i data-fw-index="59" style="background-color:#ece0d9"></i><i data-fw-index="60" style="background-color:#f2f3f1"></i><i data-fw-index="61" style="background-color:#e5cbbd"></i><i data-fw-index="62" style="background-color:#f0ede9"></i><i data-fw-index="63" style="background-color:#ede4dd"></i></div>
+            <svg class="fw-bolt" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path d="M55 19 L30 54 H47.5 L39 81 L70 44 H52.5 L66 19 Z"/></svg>
+          </div>
+          <div class="fw-legend" aria-label="Negative values in blue, zero in paper white, positive values in amber"><i></i><p><span>≤ −0.005</span><span>0</span><span>≥ +0.005</span></p></div>
+          <p class="fw-matrix-label"><span data-fw-formula>W₁ − W₀</span></p>
+        </div>
+        <div class="fw-readout">
+          <h3>Write loss</h3>
+          <div class="fw-chart">
+            <dl class="fw-loss"><div class="fw-loss-row"><dt>Before</dt><dd><span class="fw-track" aria-hidden="true"><i style="width:83.30604%"></i></span><span class="fw-values" aria-hidden="true"><span class="fw-number" data-fw-number="0">2.083</span><span class="fw-number" data-fw-number="1" style="opacity:0">0.940</span><span class="fw-number" data-fw-number="2" style="opacity:0">0.684</span><span class="fw-number" data-fw-number="3" style="opacity:0">0.634</span></span><span class="sr-only" data-fw-before>2.083</span></dd></div><div class="fw-loss-row"><dt>After</dt><dd><span class="fw-track" aria-hidden="true"><i style="width:28.59572%"></i></span><span class="fw-values" aria-hidden="true"><span class="fw-number" data-fw-number="0">0.715</span><span class="fw-number" data-fw-number="1" style="opacity:0">0.478</span><span class="fw-number" data-fw-number="2" style="opacity:0">0.420</span><span class="fw-number" data-fw-number="3" style="opacity:0">0.418</span></span><span class="sr-only" data-fw-after>0.715</span></dd></div></dl>
+            <div class="fw-axis" aria-hidden="true"><span>0</span><span>2.5</span></div>
+          </div>
+          <p class="fw-cell" id="fw-cell" data-fw-cell hidden role="status" aria-live="polite" aria-atomic="true"></p>
+        </div>
+      </div>
+      <figcaption class="sr-only">RMBench Cover Blocks demonstration 005. The patch comes from the second layer. Loss is measured on the current observation before and after its gradient update.</figcaption>
+    </figure>
+    <noscript><p class="fw-cell">Write loss before and after each update: 2.083 to 0.715, 0.940 to 0.478, 0.684 to 0.420, and 0.634 to 0.418.</p></noscript>
+  </div>
+  <script type="application/json" data-fw-data>[{"step":420,"before":2.082650899887085,"after":0.7148929238319397,"delta":[0.00028637051582336426,-0.0007216576486825943,3.908202052116394e-05,0.0002279132604598999,0.0005310922861099243,-0.00017948541790246964,0.0001943930983543396,-0.00037761032581329346,-6.651133298873901e-05,-0.0010079704225063324,-0.000758729875087738,-0.0005126930773258209,-0.0015658698976039886,-0.0012945387279614806,-0.0002850266173481941,-0.00042437040247023106,-0.0006563328206539154,-0.0012241611257195473,0.0003525717183947563,-0.0018202587962150574,-0.004137705080211163,-0.0019195806235074997,-0.001256301999092102,-0.00023239105939865112,0.00035224854946136475,0.003101170063018799,0.005171625874936581,0.0006891395896673203,0.0014995113015174866,0.0017025843262672424,0.00020979717373847961,0.0010971613228321075,0.0009046075865626335,0.0027330592274665833,0.0025584185495972633,0.001878366805613041,0.004008694086223841,0.0025647059082984924,0.001318627968430519,0.0008057206869125366,0.0007161013782024384,0.002653045579791069,0.0015460997819900513,0.0016401242464780807,0.004151798784732819,0.0027876151725649834,0.0010910257697105408,0.0010434240102767944,-0.0003355424851179123,-0.0014032013714313507,6.869994103908539e-05,-0.0009627901017665863,-0.0034425705671310425,-0.0014759991317987442,-0.0008522719144821167,-0.0005218274891376495,0.00026992522180080414,0.000576116144657135,-0.0014124661684036255,0.000687822699546814,-9.134411811828613e-06,0.0014849565923213959,0.0002183094620704651,0.0005698055028915405]},{"step":425,"before":0.9398880004882812,"after":0.4778706431388855,"delta":[0.0004775524139404297,-0.00015124125638976693,0.0008948072791099548,0.0005335025489330292,0.0005290023982524872,0.0009845057502388954,0.000440351665019989,-0.0002946145832538605,-0.00034260377287864685,-0.0018557123839855194,-0.0014959648251533508,-0.0011551538482308388,-0.0021521691232919693,-0.0028599484357982874,-0.00048301229253411293,-0.0006363922730088234,-0.0006680898368358612,0.0005171271041035652,0.0025910306721925735,-0.0018099397420883179,-0.004046779125928879,-8.824653923511505e-05,-0.0011708848178386688,0.0003440380096435547,0.0002658069133758545,0.004532434046268463,0.007769407704472542,0.0007173609919846058,0.0014514327049255371,0.003003310412168503,-4.139542579650879e-05,0.0016090348362922668,0.0006603263318538666,0.0023944079875946045,0.0026834867894649506,0.0013846363872289658,0.003862648271024227,0.0016741976141929626,0.0011270605027675629,0.0006058402359485626,0.0003625061362981796,0.0026323888450860977,0.000829555094242096,0.00111464224755764,0.0040159672498703,0.0026848893612623215,0.0007876195013523102,0.0012028887867927551,-0.0003556162118911743,-0.0007111281156539917,0.0014636162668466568,-0.0010980665683746338,-0.0038093850016593933,-0.0011874623596668243,-0.0008364878594875336,-0.00019014254212379456,0.0008251350373029709,0.0015317685902118683,-0.0019579455256462097,0.001480884850025177,0.0002395734190940857,0.0037221089005470276,0.000982586294412613,0.0012055262923240662]},{"step":430,"before":0.6841263771057129,"after":0.4195348024368286,"delta":[0.0008798614144325256,0.0011072963243350387,0.002754317596554756,0.0010655559599399567,0.0015573054552078247,0.003019966185092926,0.0005982443690299988,0.0004698708653450012,-0.00018562376499176025,-0.0011276192963123322,-0.0004797130823135376,-0.0009909565560519695,-0.0018016938120126724,-0.0016106897965073586,-0.0003917827270925045,-0.0002079217229038477,-0.0007215198129415512,0.0013428302481770515,0.004126659594476223,-0.0021321624517440796,-0.004135144408792257,0.00045204535126686096,-0.0012440048158168793,0.0008132774382829666,0.0002777799963951111,0.005735266953706741,0.010328446514904499,0.0006703734397888184,0.001904025673866272,0.004495264962315559,-2.3767352104187012e-05,0.0022482462227344513,0.0003049159422516823,0.0016523003578186035,0.001895933412015438,0.0006945319473743439,0.0031597609631717205,0.00016804412007331848,0.0009025372564792633,0.00010455399751663208,-6.345659494400024e-05,0.002156740054488182,-0.0004050545394420624,0.000593915581703186,0.00357818603515625,0.0021903999149799347,0.0005830936133861542,0.0011419430375099182,-0.0006895121186971664,-0.000501677393913269,0.0022663194686174393,-0.0017035268247127533,-0.005030900239944458,-0.0020047221332788467,-0.0010766088962554932,-0.0001486651599407196,0.001093430444598198,0.0019114352762699127,-0.0028633251786231995,0.0016974173486232758,0.0007070526480674744,0.0053042080253362656,0.0012656580656766891,0.001771479845046997]},{"step":435,"before":0.6338722705841064,"after":0.4177648723125458,"delta":[0.0013642683625221252,0.001349703292362392,0.0032643675804138184,0.001530233770608902,0.002142578363418579,0.004152859561145306,0.0007490590214729309,0.0005508391186594963,0.0004399530589580536,-0.00020457059144973755,0.001486659049987793,-0.00020658085122704506,-0.000600161962211132,0.0015300123486667871,4.928186535835266e-05,0.00034708157181739807,-0.0010040905326604843,0.0014721602201461792,0.00458371639251709,-0.0025059469044208527,-0.0045992471277713776,-8.278526365756989e-05,-0.0013789236545562744,0.0008848235011100769,-0.00017526745796203613,0.006032869219779968,0.011458116583526134,-7.621245458722115e-05,0.0012855306267738342,0.003946896642446518,-0.00032093748450279236,0.0023171864449977875,0.00022525712847709656,0.0012286677956581116,0.0016442490741610527,0.00029724277555942535,0.0027427366003394127,-0.0011548995971679688,0.0007822960615158081,-0.0003510899841785431,-0.0004979316145181656,0.0018023829907178879,-0.0020734407007694244,3.5390257835388184e-06,0.003310084342956543,0.0015682186931371689,0.00029213353991508484,0.0011889412999153137,-0.0005766972899436951,0.00042031705379486084,0.004670388996601105,-0.001392299309372902,-0.005087509751319885,-0.000816594809293747,-0.0010990239679813385,0.00029201433062553406,0.0009223232045769691,0.00195273756980896,-0.0043152011930942535,0.0015941932797431946,0.0007555931806564331,0.006095888093113899,0.0015410315245389938,0.0023155473172664642]}]</script>
+</section>
+<section id="diagnostics" class="dg-section" aria-labelledby="dg-title">
+  <div class="wrap dg-shell">
+    <h2 id="dg-title" data-reveal="ink">What a fast-weight writer retains</h2>
+    <div class="dg-scenes"><div class="dg-controls" hidden>
+      <div class="dg-tabs" aria-label="Memory diagnostics"><button type="button" id="dg-tab-flat" data-dg-tab="flat">Repeated writes</button><button type="button" id="dg-tab-objective" data-dg-tab="objective">Recall objective</button><button type="button" id="dg-tab-prefix" data-dg-tab="prefix">Consecutive decisions</button><button type="button" id="dg-tab-depth" data-dg-tab="depth">Tree depth</button></div>
+      <button type="button" class="dg-replay" aria-label="Replay this chart"><span aria-hidden="true">↻</span> Replay</button>
+    </div>
+    <article id="dg-panel-flat" class="dg-panel" data-dg-panel="flat">
+      <div class="dg-copy"><h3>Early cues fade with repeated writes</h3><p>After 128 uninterrupted writes, recall error for the first four events exceeds the unwritten baseline.</p></div>
+      <figure class="dg-figure"><div class="dg-plot"><div class="dg-mini-pair"><svg xmlns="http://www.w3.org/2000/svg" class="dg-svg" role="img" aria-labelledby="dg-svg-recall" viewBox="0 0 310 202"><title id="dg-svg-recall">Early recall error relative to unwritten memory increases from 11.4 percent after four writes to 111.2 percent after 128 writes. The band shows the 10th to 90th percentile.</title><text x="6.00" y="16.00" class="dg-ax-title" text-anchor="start">Early recall error (% of unwritten)</text><line x1="34.00" y1="155.00" x2="298.00" y2="155.00" class="dg-grid"/><text x="28.00" y="159.00" class="dg-tick" text-anchor="end">0</text><line x1="34.00" y1="131.40" x2="298.00" y2="131.40" class="dg-grid"/><text x="28.00" y="135.40" class="dg-tick" text-anchor="end">25</text><line x1="34.00" y1="107.80" x2="298.00" y2="107.80" class="dg-grid"/><text x="28.00" y="111.80" class="dg-tick" text-anchor="end">50</text><line x1="34.00" y1="84.20" x2="298.00" y2="84.20" class="dg-grid"/><text x="28.00" y="88.20" class="dg-tick" text-anchor="end">75</text><line x1="34.00" y1="60.60" x2="298.00" y2="60.60" class="dg-grid"/><text x="28.00" y="64.60" class="dg-tick" text-anchor="end">100</text><line x1="34.00" y1="37.00" x2="298.00" y2="37.00" class="dg-grid"/><text x="28.00" y="41.00" class="dg-tick" text-anchor="end">125</text><polygon points="34.00,148.25 84.40,108.04 134.80,91.59 185.20,77.17 235.60,60.17 286.00,60.55 286.00,40.20 235.60,48.17 185.20,52.41 134.80,82.83 84.40,102.58 34.00,140.80" class="dg-band"/><line x1="34.00" y1="60.60" x2="286.00" y2="60.60" class="dg-ref-line"/><text x="36.00" y="54.60" class="dg-note" text-anchor="start">Unwritten</text><polyline points="34.00,144.19 84.40,104.17 134.80,85.84 185.20,64.64 235.60,53.24 286.00,49.98" pathLength="1" class="dg-line dg-coral"/><circle cx="34.00" cy="144.19" r="3.9" style="--i:0" class="dg-mark dg-coral"/><circle cx="84.40" cy="104.17" r="3.9" style="--i:1" class="dg-mark dg-coral"/><circle cx="134.80" cy="85.84" r="3.9" style="--i:2" class="dg-mark dg-coral"/><circle cx="185.20" cy="64.64" r="3.9" style="--i:3" class="dg-mark dg-coral"/><circle cx="235.60" cy="53.24" r="3.9" style="--i:4" class="dg-mark dg-coral"/><circle cx="286.00" cy="49.98" r="3.9" style="--i:5" class="dg-mark dg-coral"/><text x="285.00" y="39.98" class="dg-end" text-anchor="end">111.2%</text><text x="34.00" y="173.00" class="dg-tick" text-anchor="middle">4</text><text x="84.40" y="173.00" class="dg-tick" text-anchor="middle">8</text><text x="134.80" y="173.00" class="dg-tick" text-anchor="middle">16</text><text x="185.20" y="173.00" class="dg-tick" text-anchor="middle">32</text><text x="235.60" y="173.00" class="dg-tick" text-anchor="middle">64</text><text x="286.00" y="173.00" class="dg-tick" text-anchor="middle">128</text><text x="160.00" y="194.00" class="dg-ax-title" text-anchor="middle">Writes into the same state</text></svg><svg xmlns="http://www.w3.org/2000/svg" class="dg-svg" role="img" aria-labelledby="dg-svg-sensitivity" viewBox="0 0 310 202"><title id="dg-svg-sensitivity">At the trained step size the median spectral norm of the initial-to-final fast-weight Jacobian rises from 2.21 at one write to 21.38 at 128 writes.</title><text x="6.00" y="16.00" class="dg-ax-title" text-anchor="start">Sensitivity to initialization</text><line x1="34.00" y1="155.00" x2="298.00" y2="155.00" class="dg-grid"/><text x="28.00" y="159.00" class="dg-tick" text-anchor="end">0</text><line x1="34.00" y1="131.40" x2="298.00" y2="131.40" class="dg-grid"/><text x="28.00" y="135.40" class="dg-tick" text-anchor="end">5</text><line x1="34.00" y1="107.80" x2="298.00" y2="107.80" class="dg-grid"/><text x="28.00" y="111.80" class="dg-tick" text-anchor="end">10</text><line x1="34.00" y1="84.20" x2="298.00" y2="84.20" class="dg-grid"/><text x="28.00" y="88.20" class="dg-tick" text-anchor="end">15</text><line x1="34.00" y1="60.60" x2="298.00" y2="60.60" class="dg-grid"/><text x="28.00" y="64.60" class="dg-tick" text-anchor="end">20</text><line x1="34.00" y1="37.00" x2="298.00" y2="37.00" class="dg-grid"/><text x="28.00" y="41.00" class="dg-tick" text-anchor="end">25</text><polyline points="34.00,144.57 70.00,142.45 106.00,134.35 142.00,114.92 178.00,82.65 214.00,77.35 250.00,68.02 286.00,54.10" pathLength="1" class="dg-line dg-blue"/><circle cx="34.00" cy="144.57" r="3.9" style="--i:0" class="dg-mark dg-blue"/><circle cx="70.00" cy="142.45" r="3.9" style="--i:1" class="dg-mark dg-blue"/><circle cx="106.00" cy="134.35" r="3.9" style="--i:2" class="dg-mark dg-blue"/><circle cx="142.00" cy="114.92" r="3.9" style="--i:3" class="dg-mark dg-blue"/><circle cx="178.00" cy="82.65" r="3.9" style="--i:4" class="dg-mark dg-blue"/><circle cx="214.00" cy="77.35" r="3.9" style="--i:5" class="dg-mark dg-blue"/><circle cx="250.00" cy="68.02" r="3.9" style="--i:6" class="dg-mark dg-blue"/><circle cx="286.00" cy="54.10" r="3.9" style="--i:7" class="dg-mark dg-blue"/><text x="285.00" y="44.10" class="dg-end" text-anchor="end">21.4</text><text x="34.00" y="173.00" class="dg-tick" text-anchor="middle">1</text><text x="70.00" y="173.00" class="dg-tick" text-anchor="middle">2</text><text x="106.00" y="173.00" class="dg-tick" text-anchor="middle">4</text><text x="142.00" y="173.00" class="dg-tick" text-anchor="middle">8</text><text x="178.00" y="173.00" class="dg-tick" text-anchor="middle">16</text><text x="214.00" y="173.00" class="dg-tick" text-anchor="middle">32</text><text x="250.00" y="173.00" class="dg-tick" text-anchor="middle">64</text><text x="286.00" y="173.00" class="dg-tick" text-anchor="middle">128</text><text x="160.00" y="194.00" class="dg-ax-title" text-anchor="middle">Writes into the same state</text></svg></div></div><figcaption><span>Band: 10th–90th percentile across 12 RMBench sequences.</span><span class="dg-source">Figure 2b–c · <a href="assets/diagnostics/flat-writes.csv" download>Data (CSV)</a></span></figcaption></figure>
+    </article><article id="dg-panel-objective" class="dg-panel" data-dg-panel="objective">
+      <div class="dg-copy"><h3>Recall training improves retrieval</h3><p>A fresh probe must pick the original visual feature from 512 candidates.</p></div>
+      <figure class="dg-figure"><div class="dg-plot"><svg xmlns="http://www.w3.org/2000/svg" class="dg-svg" role="img" aria-labelledby="dg-svg-supervision" viewBox="0 0 460 238"><title id="dg-svg-supervision">Mean top-1 retrieval for recall 16.8%, action plus recall 14.4%, action proxy 5.2%, and untrained 7.2%.</title><text x="5.00" y="15.00" class="dg-ax-title" text-anchor="start">Writer training objective</text><line x1="118.00" y1="29.00" x2="118.00" y2="196.00" class="dg-grid"/><text x="118.00" y="214.00" class="dg-tick" text-anchor="middle">0</text><line x1="192.75" y1="29.00" x2="192.75" y2="196.00" class="dg-grid"/><text x="192.75" y="214.00" class="dg-tick" text-anchor="middle">5</text><line x1="267.50" y1="29.00" x2="267.50" y2="196.00" class="dg-grid"/><text x="267.50" y="214.00" class="dg-tick" text-anchor="middle">10</text><line x1="342.25" y1="29.00" x2="342.25" y2="196.00" class="dg-grid"/><text x="342.25" y="214.00" class="dg-tick" text-anchor="middle">15</text><line x1="417.00" y1="29.00" x2="417.00" y2="196.00" class="dg-grid"/><text x="417.00" y="214.00" class="dg-tick" text-anchor="middle">20</text><text x="108.00" y="54.00" class="dg-rowtitle" text-anchor="end">Recall</text><line x1="118.00" y1="49.00" x2="368.50" y2="49.00" class="dg-bar dg-blue"/><text x="393.50" y="53.00" class="dg-end" text-anchor="start">16.8%</text><text x="108.00" y="97.00" class="dg-rowtitle" text-anchor="end">Action + recall</text><line x1="118.00" y1="92.00" x2="333.59" y2="92.00" class="dg-bar dg-mutedbar"/><text x="358.59" y="96.00" class="dg-end" text-anchor="start">14.4%</text><text x="108.00" y="140.00" class="dg-rowtitle" text-anchor="end">Action proxy</text><line x1="118.00" y1="135.00" x2="195.62" y2="135.00" class="dg-bar dg-mutedbar"/><text x="220.62" y="139.00" class="dg-end" text-anchor="start">5.2%</text><text x="108.00" y="183.00" class="dg-rowtitle" text-anchor="end">Untrained</text><line x1="118.00" y1="178.00" x2="224.94" y2="178.00" class="dg-bar dg-mutedbar"/><text x="249.94" y="182.00" class="dg-end" text-anchor="start">7.2%</text><text x="267.50" y="235.00" class="dg-ax-title" text-anchor="middle">Top-1 retrieval (%)</text></svg></div><figcaption><span class="dg-source">Figure 2e · <a href="assets/diagnostics/recall-objectives.csv" download>Data (CSV)</a></span></figcaption></figure>
+    </article><article id="dg-panel-prefix" class="dg-panel" data-dg-panel="prefix">
+      <div class="dg-copy"><h3>Consecutive decisions share gradient information</h3><p>Across these tasks, 32 consecutive decisions yield 9.3–21.6 effective samples.</p></div>
+      <figure class="dg-figure"><div class="dg-plot"><svg xmlns="http://www.w3.org/2000/svg" class="dg-svg" role="img" aria-labelledby="dg-svg-prefixes" viewBox="0 0 445 221"><title id="dg-svg-prefixes">Estimated effective gradient sample sizes for windows of 8, 16, 32 and 64 decisions on three RMBench tasks. All task curves fall below the independent-sample reference.</title><text x="4.00" y="15.00" class="dg-ax-title" text-anchor="start">Effective samples</text><line x1="34.00" y1="173.00" x2="302.00" y2="173.00" class="dg-grid"/><text x="28.00" y="177.00" class="dg-tick" text-anchor="end">0</text><line x1="34.00" y1="137.75" x2="302.00" y2="137.75" class="dg-grid"/><text x="28.00" y="141.75" class="dg-tick" text-anchor="end">16</text><line x1="34.00" y1="102.50" x2="302.00" y2="102.50" class="dg-grid"/><text x="28.00" y="106.50" class="dg-tick" text-anchor="end">32</text><line x1="34.00" y1="67.25" x2="302.00" y2="67.25" class="dg-grid"/><text x="28.00" y="71.25" class="dg-tick" text-anchor="end">48</text><line x1="34.00" y1="32.00" x2="302.00" y2="32.00" class="dg-grid"/><text x="28.00" y="36.00" class="dg-tick" text-anchor="end">64</text><text x="34.00" y="193.00" class="dg-tick" text-anchor="middle">8</text><text x="122.00" y="193.00" class="dg-tick" text-anchor="middle">16</text><text x="210.00" y="193.00" class="dg-tick" text-anchor="middle">32</text><text x="298.00" y="193.00" class="dg-tick" text-anchor="middle">64</text><polyline points="34.00,155.38 122.00,137.75 210.00,102.50 298.00,32.00" class="dg-line dg-independent"/><text x="308.00" y="36.00" class="dg-direct" text-anchor="start">Independent</text><polyline points="34.00,159.73 122.00,148.15 210.00,125.34 298.00,76.77" pathLength="1" class="dg-line dg-blue"/><circle cx="34.00" cy="159.73" r="3.9" style="--i:0" class="dg-mark dg-blue"/><circle cx="122.00" cy="148.15" r="3.9" style="--i:1" class="dg-mark dg-blue"/><circle cx="210.00" cy="125.34" r="3.9" style="--i:2" class="dg-mark dg-blue"/><circle cx="298.00" cy="76.77" r="3.9" style="--i:3" class="dg-mark dg-blue"/><text x="308.00" y="80.77" class="dg-direct" text-anchor="start">Cover Blocks</text><polyline points="34.00,161.95 122.00,154.00 210.00,136.17 298.00,100.86" pathLength="1" class="dg-line dg-amber"/><circle cx="34.00" cy="161.95" r="3.9" style="--i:0" class="dg-mark dg-amber"/><circle cx="122.00" cy="154.00" r="3.9" style="--i:1" class="dg-mark dg-amber"/><circle cx="210.00" cy="136.17" r="3.9" style="--i:2" class="dg-mark dg-amber"/><circle cx="298.00" cy="100.86" r="3.9" style="--i:3" class="dg-mark dg-amber"/><text x="308.00" y="104.86" class="dg-direct" text-anchor="start">Press Button</text><polyline points="34.00,165.30 122.00,161.29 210.00,152.56 298.00,134.53" pathLength="1" class="dg-line dg-olive"/><circle cx="34.00" cy="165.30" r="3.9" style="--i:0" class="dg-mark dg-olive"/><circle cx="122.00" cy="161.29" r="3.9" style="--i:1" class="dg-mark dg-olive"/><circle cx="210.00" cy="152.56" r="3.9" style="--i:2" class="dg-mark dg-olive"/><circle cx="298.00" cy="134.53" r="3.9" style="--i:3" class="dg-mark dg-olive"/><text x="308.00" y="138.53" class="dg-direct" text-anchor="start">Battery Try</text><text x="166.00" y="217.00" class="dg-ax-title" text-anchor="middle">Consecutive decisions</text></svg></div><figcaption><span class="dg-source">Figure 2f · <a href="assets/diagnostics/training-prefixes.csv" download>Data (CSV)</a></span></figcaption></figure>
+    </article><article id="dg-panel-depth" class="dg-panel" data-dg-panel="depth">
+      <div class="dg-copy"><h3>Merging shortens the update path</h3><p>Across 64 events, an early cue traverses at most 12 updates in the tree.</p></div>
+      <figure class="dg-figure"><div class="dg-plot"><svg xmlns="http://www.w3.org/2000/svg" class="dg-svg" role="img" aria-labelledby="dg-svg-depth" viewBox="0 0 445 221"><title id="dg-svg-depth">Analytical comparison at 4, 16, 64 and 256 events. The flat update chain has 4, 16, 64 and 256 writes. The upper bound for a path through a four-way tree is 4, 8, 12 and 16 writes.</title><text x="4.00" y="15.00" class="dg-ax-title" text-anchor="start">Updates on one event-to-root path</text><line x1="37.00" y1="173.00" x2="310.00" y2="173.00" class="dg-grid"/><text x="31.00" y="177.00" class="dg-tick" text-anchor="end">4</text><line x1="37.00" y1="126.00" x2="310.00" y2="126.00" class="dg-grid"/><text x="31.00" y="130.00" class="dg-tick" text-anchor="end">16</text><line x1="37.00" y1="79.00" x2="310.00" y2="79.00" class="dg-grid"/><text x="31.00" y="83.00" class="dg-tick" text-anchor="end">64</text><line x1="37.00" y1="32.00" x2="310.00" y2="32.00" class="dg-grid"/><text x="31.00" y="36.00" class="dg-tick" text-anchor="end">256</text><text x="37.00" y="193.00" class="dg-tick" text-anchor="middle">4</text><text x="127.00" y="193.00" class="dg-tick" text-anchor="middle">16</text><text x="217.00" y="193.00" class="dg-tick" text-anchor="middle">64</text><text x="307.00" y="193.00" class="dg-tick" text-anchor="middle">256</text><polyline points="37.00,173.00 127.00,126.00 217.00,79.00 307.00,32.00" pathLength="1" class="dg-line dg-warm"/><circle cx="37.00" cy="173.00" r="3.9" style="--i:0" class="dg-mark dg-warm"/><circle cx="127.00" cy="126.00" r="3.9" style="--i:1" class="dg-mark dg-warm"/><circle cx="217.00" cy="79.00" r="3.9" style="--i:2" class="dg-mark dg-warm"/><circle cx="307.00" cy="32.00" r="3.9" style="--i:3" class="dg-mark dg-warm"/><text x="317.00" y="36.00" class="dg-direct" text-anchor="start">Flat chain</text><polyline points="37.00,173.00 127.00,149.50 217.00,135.75 307.00,126.00" pathLength="1" class="dg-line dg-blue"/><circle cx="37.00" cy="173.00" r="3.9" style="--i:0" class="dg-mark dg-blue"/><circle cx="127.00" cy="149.50" r="3.9" style="--i:1" class="dg-mark dg-blue"/><circle cx="217.00" cy="135.75" r="3.9" style="--i:2" class="dg-mark dg-blue"/><circle cx="307.00" cy="126.00" r="3.9" style="--i:3" class="dg-mark dg-blue"/><text x="317.00" y="130.00" class="dg-direct" text-anchor="start">Tree bound</text><text x="172.00" y="217.00" class="dg-ax-title" text-anchor="middle">Events in a completed tree</text></svg></div><figcaption><span>Four-way tree bound: 4 log₄(T).</span><span class="dg-source">Proposition 2 · <a href="assets/diagnostics/tree-depth.csv" download>Data (CSV)</a></span></figcaption></figure>
+    </article>
+  </div>
+    <details class="dg-notes">
+      <summary>Diagnostic notes</summary>
+      <p>The action loss supervises the next command. Timestamped recall directly tests whether earlier features survived. The three trained objectives share an optimization budget.</p>
+      <p>Flat-writer sensitivity is the median Jacobian spectral norm. Median scaled curvature at the learned step size exceeds the quadratic contraction threshold of 2 on both benchmarks.</p>
+    </details>
+  </div>
+</section>
+
+<section id="method" class="ms-section" aria-labelledby="ms-title">
+  <div class="wrap section">
+    
+    <h2 id="ms-title" data-reveal="ink" class="section-title">Writing and reading episodic memory</h2>
+    <figure class="ms-board" data-method-story>
+      <div class="ms-toolbar">
+        <div class="ms-chapters chapter-switch" role="group" aria-label="Method animation chapters">
+          <button type="button" data-ms-chapter="0" aria-pressed="true"><span>Write &amp; merge</span><i aria-hidden="true"></i></button>
+          <button type="button" data-ms-chapter="1" aria-pressed="false"><span>Learn by recall</span><i aria-hidden="true"></i></button>
+          <button type="button" data-ms-chapter="2" aria-pressed="false"><span>Train the policy</span><i aria-hidden="true"></i></button>
+        </div>
+        <button type="button" class="ms-transport" data-ms-transport><i aria-hidden="true"></i><span>Play</span></button>
+      </div>
+      <div class="ms-stage" data-ms-stage data-chapter="0">
+        <svg data-ms-svg role="img" aria-label="Visual and action writers each form a short summary after four writes. Four short summaries merge into a Long-16, and four Long-16s merge into a Long-64." viewBox="0 0 920 302"></svg>
+        <noscript><img src="assets/architecture.png" alt="Full paper diagram of training and online inference."></noscript>
+      </div>
+      <figcaption class="ms-caption">
+        <p data-ms-caption>Each stream reads out 16 tokens after four writes and merges matching spatial cells across windows.</p>
+      </figcaption>
+    </figure>
+<div class="interface-note">
+ <details class="interface-training"><summary>Backbone adapters and training details</summary>
+ <div class="interface-pair">
+  <article><h4>GR00T N1.7</h4><p>Selected DiT blocks read memory as extra cross-attention keys and values through near-zero-initialized gates.</p></article>
+  <article><h4>π<sub>0.5</sub></h4><p>Each Gemma action-expert block reads memory through a gated scale and shift before its feed-forward layer.</p></article>
+ </div>
+ <p>Offline visual targets use a centered 13-write median and 128 whitened PCA channels. Long writers train on frozen Short summaries before policy adaptation.</p></details>
+</div>
+
+  </div>
+</section>
+<section class="mt-section" id="memory-tree" aria-labelledby="mt-title" data-nav-section="method">
+  <div class="wrap" id="additional-experiments" data-reading-stop="memory-tree">
+    <header class="mt-heading" id="appendix-memory" data-reveal="heading">
+      <h2 id="mt-title" class="section-title"><span id="more-title">A 64-write memory tree</span></h2>
+      <p>Each merge combines four child summaries into 16 tokens, one per spatial cell.</p>
+    </header>
+    <div class="mt-board" data-memory-tree data-reveal="board">
+      <div class="mt-instrument">
+        <div class="mt-streams" role="group" aria-label="Memory stream">
+          <button type="button" data-mt-stream="visual" aria-pressed="true"><img src="assets/tree/visual-writer.png" alt="" width="25" height="25">Visual stream</button>
+          <button type="button" data-mt-stream="action" aria-pressed="false"><img src="assets/tree/action-writer.png" alt="" width="25" height="25">Action stream</button>
+        </div>
+        <div class="mt-plot" data-mt-plot>
+          <svg data-mt-svg role="img" aria-label="visual stream, write 16 of 64. This Long-16 covers writes 1–16. Each of its 16 tokens combines the same spatial position from all four children." viewBox="0 0 1000 260"></svg>
+        </div>
+        <div class="mt-transport">
+          <button type="button" class="mt-play" data-mt-play><span class="mt-play-icon" aria-hidden="true"></span><span data-mt-play-text>Play</span></button>
+          <div class="mt-scrub">
+            <label class="sr-only" for="mt-time">Write index in the episode</label>
+            <input id="mt-time" type="range" min="0" max="64" value="16" step="1" data-mt-time>
+          </div>
+          <div class="mt-nudge">
+            <button type="button" data-mt-nudge="-1" aria-label="Previous write" title="Previous write">−</button>
+            <button type="button" data-mt-nudge="1" aria-label="Next write" title="Next write">+</button>
+          </div>
+        </div>
+      </div>
+      <div class="mt-inspect">
+        <p class="mt-counter">Write <output data-mt-count for="mt-time">16</output><span> / 64</span></p>
+        <div class="mt-event">
+          <h3 data-mt-event>Long-16 covers writes 1–16.</h3>
+          <div class="mt-jumps" role="group" aria-label="Jump to a merge boundary">
+            <span>Jump to</span>
+            <button type="button" data-mt-jump="4">Short-4</button>
+            <button type="button" data-mt-jump="16">Long-16</button>
+            <button type="button" data-mt-jump="64">Long-64</button>
+          </div>
+        </div>
+        <div class="mt-anchor">
+          <div class="mt-grid" role="group" aria-label="Spatial position to trace" data-mt-anchor></div>
+          <div><h3>Trace a spatial cell</h3><p data-mt-anchor-label>Row 2 · Column 3</p></div>
+        </div>
+      </div>
+      <p class="sr-only" role="status" aria-live="polite" data-mt-announce></p>
+    </div>
+  </div>
+</section>
+<section id="architecture" class="paper-map" aria-labelledby="architecture-heading" data-nav-section="method">
+  <div class="wrap" data-reading-stop="architecture">
+    <div class="paper-map-head" data-reveal="heading">
+      <h2 class="section-title" id="architecture-heading">Mem-TTT architecture</h2>
+      <a class="map-page-link" href="method.html">Explore Figure 3</a>
+    </div>
+    <figure class="paper-map-figure" data-reveal="figure">
+      <a class="paper-map-image" id="open-architecture" href="assets/architecture-figure/full.webp" aria-label="Enlarge Figure 3, the full Mem-TTT architecture" title="Enlarge Figure 3">
+        <img src="assets/architecture-figure/full.webp" loading="lazy" decoding="async" width="3465" height="2016" alt="Figure 3. Visual and action writers learn from timestamped recall, then supply hierarchical summaries to a gated action expert.">
+      </a>
+    </figure>
+  </div>
+</section>
+
+<section id="appendix-experiments" class="method-screening" data-nav-section="method" aria-labelledby="extra-media-title">
+  <div class="wrap">
+    <h2 id="extra-media-title" class="section-title">From gradient writes to recall</h2>
+    <div class="method-cinema">
+      <div class="method-selector" role="tablist" aria-label="Memory animations">
+        <button type="button" id="method-write" role="tab" aria-selected="true" aria-controls="method-panel" data-scene="write">Gradient writes</button>
+        <button type="button" id="method-occlusion" role="tab" tabindex="-1" aria-selected="false" aria-controls="method-panel" data-scene="occlusion">Out of the window</button>
+        <button type="button" id="method-hierarchy" role="tab" tabindex="-1" aria-selected="false" aria-controls="method-panel" data-scene="hierarchy">Long memory</button>
+        <button type="button" id="method-recall" role="tab" tabindex="-1" aria-selected="false" aria-controls="method-panel" data-scene="recall">Recall supervision</button>
+      </div>
+      <div id="method-panel" role="tabpanel" aria-labelledby="method-write">
+        <div class="method-view" id="method-video">
+          <div class="method-projection">
+            <svg class="memory-scene" viewBox="0 0 1000 562.5" role="img" aria-label="A camera observation updates the visual writer’s fast weights.">
+              <image href="assets/motion/write.webp" width="1000" height="562.5"></image>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="experiments" class="sc-section" aria-labelledby="sc-heading" data-success-charts>
+  <div class="wrap section">
+    <div class="reading-block" data-reading-stop="results">
+    <div data-reveal="heading">
+    <h2 id="sc-heading" class="feature-title">Success in simulation and on hardware</h2>
+    </div>
+    <div class="sc-overview" data-reveal="board" data-sc-overview>
+      <div class="sc-header">
+        <h3>Mean success (%)</h3>
+        <div class="sc-tools"><div class="sc-legend"><span><i class="sc-no"></i>No memory</span><span><i class="sc-full"></i>Mem-TTT</span></div>
+        <button type="button" class="sc-replay" data-sc-replay="overview">Replay chart</button></div>
+      </div>
+      <div class="sc-plot" role="img" aria-label="Mean success on RMBench rises from 23.4 to 79.9 percent, on RoboMME from 18.3 to 34.7 percent, and on the real robot from 33.5 to 77.8 percent.">
+        <div class="sc-rules" aria-hidden="true"><span>100%</span><span>75</span><span>50</span><span>25</span><span>0</span></div>
+        <div class="sc-bars" aria-hidden="true">
+          <div><i class="sc-no" data-sc-bar="23.4" style="--h:23.4%"><b>23.4</b></i><i class="sc-full" data-sc-bar="79.9" style="--h:79.9%"><b>79.9</b></i></div>
+          <div><i class="sc-no" data-sc-bar="18.3" style="--h:18.3%"><b>18.3</b></i><i class="sc-full" data-sc-bar="34.7" style="--h:34.7%"><b>34.7</b></i></div>
+          <div><i class="sc-no" data-sc-bar="33.5" style="--h:33.5%"><b>33.5</b></i><i class="sc-full" data-sc-bar="77.8" style="--h:77.8%"><b>77.8</b></i></div>
+        </div>
+      </div>
+      <div class="sc-categories"><div><strong>RMBench</strong><span>GR00T N1.7</span></div><div><strong>RoboMME</strong><span>π<sub>0.5</sub></span></div><div><strong>Real robot</strong><span>GR00T N1.7</span></div></div>
+    </div>
+    <div class="sc-protocol" data-reveal="group"><p><b>RMBench</b> · 900 episodes per run. Three-run mean for Mem-TTT.</p><p><b>RoboMME</b> · One policy, 16 tasks, 2,400 test rollouts.</p><p><b>Real robot</b> · 105 trials per method. Equal weight per task.</p></div>
+
+    </div>
+<section class="sc-task-atlas" aria-labelledby="sc-task-heading">
+  <div class="reading-block" data-reading-stop="rmbench">
+  <div class="sc-atlas-head" data-reveal="heading"><div><h3 id="sc-task-heading">Simulation task success (0–100%)</h3></div><button type="button" class="sc-replay" data-sc-replay="atlas">Replay task charts</button></div>
+<div class="sc-atlas-legend" data-reveal="group" aria-label="Methods"><span><i class="sc-a-base" aria-hidden="true"></i>No memory</span><span><i class="sc-a-short" aria-hidden="true"></i>Short-only TTT</span><span><i class="sc-a-ours" aria-hidden="true"></i>Mem-TTT</span></div>
+  <article class="sca-band" aria-labelledby="sc-rm-name">
+<header class="sca-band-head" data-reveal="heading"><div><h4 id="sc-rm-name">RMBench</h4><p>GR00T N1.7 · 100 episodes per task per run. Mem-TTT values average three runs.</p></div><div class="sca-means"><span>Benchmark mean</span><dl><div><dt><i class="sc-a-base" aria-hidden="true"></i>No memory</dt><dd>23.4%</dd></div><div><dt><i class="sc-a-short" aria-hidden="true"></i>Short only</dt><dd>30.1%</dd></div><div><dt><i class="sc-a-ours" aria-hidden="true"></i>Mem-TTT</dt><dd>79.9%</dd></div></dl></div></header>
+  <div class="sca-rmb-tasks">
+    <div class="sca-task" data-reveal="group"><h5>Battery Try</h5><div class="sca-triple"><span class="sca-value" title="No memory: 68%"><span class="sr-only">No memory </span><b>68</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-base" style="--score:68%"></i></span></span><span class="sca-value" title="Short-only TTT: 97%"><span class="sr-only">Short-only TTT </span><b>97</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-short" style="--score:97%"></i></span></span><span class="sca-value" title="Mem-TTT: 99%"><span class="sr-only">Mem-TTT </span><b>99</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-ours" style="--score:99%"></i></span></span></div></div>
+    <div class="sca-task" data-reveal="group"><h5>Blocks Ranking</h5><div class="sca-triple"><span class="sca-value" title="No memory: 44%"><span class="sr-only">No memory </span><b>44</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-base" style="--score:44%"></i></span></span><span class="sca-value" title="Short-only TTT: 49%"><span class="sr-only">Short-only TTT </span><b>49</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-short" style="--score:49%"></i></span></span><span class="sca-value" title="Mem-TTT: 100%"><span class="sr-only">Mem-TTT </span><b>100</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-ours" style="--score:100%"></i></span></span></div></div>
+    <div class="sca-task" data-reveal="group"><h5>Cover Blocks</h5><div class="sca-triple"><span class="sca-value" title="No memory: 6%"><span class="sr-only">No memory </span><b>6</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-base" style="--score:6%"></i></span></span><span class="sca-value" title="Short-only TTT: 21%"><span class="sr-only">Short-only TTT </span><b>21</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-short" style="--score:21%"></i></span></span><span class="sca-value" title="Mem-TTT: 98%"><span class="sr-only">Mem-TTT </span><b>98</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-ours" style="--score:98%"></i></span></span></div></div>
+    <div class="sca-task" data-reveal="group"><h5>Observe and Pickup</h5><div class="sca-triple"><span class="sca-value" title="No memory: 3%"><span class="sr-only">No memory </span><b>3</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-base" style="--score:3%"></i></span></span><span class="sca-value" title="Short-only TTT: 1%"><span class="sr-only">Short-only TTT </span><b>1</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-short" style="--score:1%"></i></span></span><span class="sca-value" title="Mem-TTT: 3%"><span class="sr-only">Mem-TTT </span><b>3</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-ours" style="--score:3%"></i></span></span></div></div>
+    <div class="sca-task" data-reveal="group"><h5>Press Button</h5><div class="sca-triple"><span class="sca-value" title="No memory: 2%"><span class="sr-only">No memory </span><b>2</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-base" style="--score:2%"></i></span></span><span class="sca-value" title="Short-only TTT: 3%"><span class="sr-only">Short-only TTT </span><b>3</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-short" style="--score:3%"></i></span></span><span class="sca-value" title="Mem-TTT: 38%"><span class="sr-only">Mem-TTT </span><b>38</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-ours" style="--score:38%"></i></span></span></div></div>
+    <div class="sca-task" data-reveal="group"><h5>Put Back Block</h5><div class="sca-triple"><span class="sca-value" title="No memory: 26%"><span class="sr-only">No memory </span><b>26</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-base" style="--score:26%"></i></span></span><span class="sca-value" title="Short-only TTT: 22%"><span class="sr-only">Short-only TTT </span><b>22</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-short" style="--score:22%"></i></span></span><span class="sca-value" title="Mem-TTT: 100%"><span class="sr-only">Mem-TTT </span><b>100</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-ours" style="--score:100%"></i></span></span></div></div>
+    <div class="sca-task" data-reveal="group"><h5>Rearrange Blocks</h5><div class="sca-triple"><span class="sca-value" title="No memory: 46%"><span class="sr-only">No memory </span><b>46</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-base" style="--score:46%"></i></span></span><span class="sca-value" title="Short-only TTT: 53%"><span class="sr-only">Short-only TTT </span><b>53</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-short" style="--score:53%"></i></span></span><span class="sca-value" title="Mem-TTT: 100%"><span class="sr-only">Mem-TTT </span><b>100</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-ours" style="--score:100%"></i></span></span></div></div>
+    <div class="sca-task" data-reveal="group"><h5>Swap T</h5><div class="sca-triple"><span class="sca-value" title="No memory: 7%"><span class="sr-only">No memory </span><b>7</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-base" style="--score:7%"></i></span></span><span class="sca-value" title="Short-only TTT: 11%"><span class="sr-only">Short-only TTT </span><b>11</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-short" style="--score:11%"></i></span></span><span class="sca-value" title="Mem-TTT: 83%"><span class="sr-only">Mem-TTT </span><b>83</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-ours" style="--score:83%"></i></span></span></div></div>
+    <div class="sca-task" data-reveal="group"><h5>Swap Blocks</h5><div class="sca-triple"><span class="sca-value" title="No memory: 9%"><span class="sr-only">No memory </span><b>9</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-base" style="--score:9%"></i></span></span><span class="sca-value" title="Short-only TTT: 14%"><span class="sr-only">Short-only TTT </span><b>14</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-short" style="--score:14%"></i></span></span><span class="sca-value" title="Mem-TTT: 98%"><span class="sr-only">Mem-TTT </span><b>98</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-ours" style="--score:98%"></i></span></span></div></div>
+  </div></article>
+  </div>
+  <article class="sca-band" aria-labelledby="sc-mme-name" data-reading-stop="robomme">
+<header class="sca-band-head" data-reveal="heading"><div><h4 id="sc-mme-name">RoboMME</h4><p>π<sub>0.5</sub> · 150 test rollouts per task, 600 per suite.</p></div><div class="sca-means"><span>Benchmark mean</span><dl><div><dt><i class="sc-a-base" aria-hidden="true"></i>No memory</dt><dd>18.3%</dd></div><div><dt><i class="sc-a-short" aria-hidden="true"></i>Short only</dt><dd>22.5%</dd></div><div><dt><i class="sc-a-ours" aria-hidden="true"></i>Mem-TTT</dt><dd>34.7%</dd></div></dl></div></header>
+  <div class="sca-suites">
+    <section class="sca-suite" data-reveal="group" aria-labelledby="sca-counting"><h5 id="sca-counting">Counting</h5>
+    <table aria-labelledby="sca-counting"><colgroup><col class="sca-task-col"><col span="3"></colgroup><thead><tr><th scope="col">Task</th><th scope="col">No memory</th><th scope="col">Short only</th><th scope="col">Mem-TTT</th></tr></thead><tbody>
+    <tr><th scope="row">Bin<wbr>Fill</th><td><span class="sca-value" title="No memory: 33.3%"><span class="sr-only">No memory </span><b>33.3</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-base" style="--score:33.3%"></i></span></span></td><td><span class="sca-value" title="Short-only TTT: 34.0%"><span class="sr-only">Short-only TTT </span><b>34.0</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-short" style="--score:34.0%"></i></span></span></td><td><span class="sca-value" title="Mem-TTT: 38.7%"><span class="sr-only">Mem-TTT </span><b>38.7</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-ours" style="--score:38.7%"></i></span></span></td></tr>
+    <tr><th scope="row">Pick<wbr>Xtimes</th><td><span class="sca-value" title="No memory: 36.0%"><span class="sr-only">No memory </span><b>36.0</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-base" style="--score:36.0%"></i></span></span></td><td><span class="sca-value" title="Short-only TTT: 34.7%"><span class="sr-only">Short-only TTT </span><b>34.7</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-short" style="--score:34.7%"></i></span></span></td><td><span class="sca-value" title="Mem-TTT: 73.3%"><span class="sr-only">Mem-TTT </span><b>73.3</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-ours" style="--score:73.3%"></i></span></span></td></tr>
+    <tr><th scope="row">Swing<wbr>Xtimes</th><td><span class="sca-value" title="No memory: 38.7%"><span class="sr-only">No memory </span><b>38.7</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-base" style="--score:38.7%"></i></span></span></td><td><span class="sca-value" title="Short-only TTT: 36.7%"><span class="sr-only">Short-only TTT </span><b>36.7</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-short" style="--score:36.7%"></i></span></span></td><td><span class="sca-value" title="Mem-TTT: 90.7%"><span class="sr-only">Mem-TTT </span><b>90.7</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-ours" style="--score:90.7%"></i></span></span></td></tr>
+    <tr><th scope="row">Stop<wbr>Cube</th><td><span class="sca-value" title="No memory: 4.0%"><span class="sr-only">No memory </span><b>4.0</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-base" style="--score:4.0%"></i></span></span></td><td><span class="sca-value" title="Short-only TTT: 14.7%"><span class="sr-only">Short-only TTT </span><b>14.7</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-short" style="--score:14.7%"></i></span></span></td><td><span class="sca-value" title="Mem-TTT: 38.0%"><span class="sr-only">Mem-TTT </span><b>38.0</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-ours" style="--score:38.0%"></i></span></span></td></tr>
+    </tbody><tfoot><tr><th scope="row">Suite mean</th><td>28.0%</td><td>30.0%</td><td>60.2%</td></tr></tfoot></table></section>
+    <section class="sca-suite" data-reveal="group" aria-labelledby="sca-permanence"><h5 id="sca-permanence">Permanence</h5>
+    <table aria-labelledby="sca-permanence"><colgroup><col class="sca-task-col"><col span="3"></colgroup><thead><tr><th scope="col">Task</th><th scope="col">No memory</th><th scope="col">Short only</th><th scope="col">Mem-TTT</th></tr></thead><tbody>
+    <tr><th scope="row">Video<wbr>Unmask</th><td><span class="sca-value" title="No memory: 28.7%"><span class="sr-only">No memory </span><b>28.7</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-base" style="--score:28.7%"></i></span></span></td><td><span class="sca-value" title="Short-only TTT: 26.7%"><span class="sr-only">Short-only TTT </span><b>26.7</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-short" style="--score:26.7%"></i></span></span></td><td><span class="sca-value" title="Mem-TTT: 42.0%"><span class="sr-only">Mem-TTT </span><b>42.0</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-ours" style="--score:42.0%"></i></span></span></td></tr>
+    <tr><th scope="row">Button<wbr>Unmask</th><td><span class="sca-value" title="No memory: 22.7%"><span class="sr-only">No memory </span><b>22.7</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-base" style="--score:22.7%"></i></span></span></td><td><span class="sca-value" title="Short-only TTT: 28.7%"><span class="sr-only">Short-only TTT </span><b>28.7</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-short" style="--score:28.7%"></i></span></span></td><td><span class="sca-value" title="Mem-TTT: 26.0%"><span class="sr-only">Mem-TTT </span><b>26.0</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-ours" style="--score:26.0%"></i></span></span></td></tr>
+    <tr><th scope="row">Video<wbr>Unmask<wbr>Swap</th><td><span class="sca-value" title="No memory: 18.7%"><span class="sr-only">No memory </span><b>18.7</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-base" style="--score:18.7%"></i></span></span></td><td><span class="sca-value" title="Short-only TTT: 26.0%"><span class="sr-only">Short-only TTT </span><b>26.0</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-short" style="--score:26.0%"></i></span></span></td><td><span class="sca-value" title="Mem-TTT: 26.7%"><span class="sr-only">Mem-TTT </span><b>26.7</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-ours" style="--score:26.7%"></i></span></span></td></tr>
+    <tr><th scope="row">Button<wbr>Unmask<wbr>Swap</th><td><span class="sca-value" title="No memory: 7.3%"><span class="sr-only">No memory </span><b>7.3</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-base" style="--score:7.3%"></i></span></span></td><td><span class="sca-value" title="Short-only TTT: 14.0%"><span class="sr-only">Short-only TTT </span><b>14.0</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-short" style="--score:14.0%"></i></span></span></td><td><span class="sca-value" title="Mem-TTT: 20.0%"><span class="sr-only">Mem-TTT </span><b>20.0</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-ours" style="--score:20.0%"></i></span></span></td></tr>
+    </tbody><tfoot><tr><th scope="row">Suite mean</th><td>19.3%</td><td>23.8%</td><td>28.7%</td></tr></tfoot></table></section>
+    <section class="sca-suite" data-reveal="group" aria-labelledby="sca-reference"><h5 id="sca-reference">Reference</h5>
+    <table aria-labelledby="sca-reference"><colgroup><col class="sca-task-col"><col span="3"></colgroup><thead><tr><th scope="col">Task</th><th scope="col">No memory</th><th scope="col">Short only</th><th scope="col">Mem-TTT</th></tr></thead><tbody>
+    <tr><th scope="row">Pick<wbr>Highlight</th><td><span class="sca-value" title="No memory: 9.3%"><span class="sr-only">No memory </span><b>9.3</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-base" style="--score:9.3%"></i></span></span></td><td><span class="sca-value" title="Short-only TTT: 21.3%"><span class="sr-only">Short-only TTT </span><b>21.3</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-short" style="--score:21.3%"></i></span></span></td><td><span class="sca-value" title="Mem-TTT: 31.3%"><span class="sr-only">Mem-TTT </span><b>31.3</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-ours" style="--score:31.3%"></i></span></span></td></tr>
+    <tr><th scope="row">Video<wbr>Repick</th><td><span class="sca-value" title="No memory: 0.7%"><span class="sr-only">No memory </span><b>0.7</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-base" style="--score:0.7%"></i></span></span></td><td><span class="sca-value" title="Short-only TTT: 13.3%"><span class="sr-only">Short-only TTT </span><b>13.3</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-short" style="--score:13.3%"></i></span></span></td><td><span class="sca-value" title="Mem-TTT: 26.0%"><span class="sr-only">Mem-TTT </span><b>26.0</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-ours" style="--score:26.0%"></i></span></span></td></tr>
+    <tr><th scope="row">Video<wbr>Place<wbr>Button</th><td><span class="sca-value" title="No memory: 31.3%"><span class="sr-only">No memory </span><b>31.3</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-base" style="--score:31.3%"></i></span></span></td><td><span class="sca-value" title="Short-only TTT: 30.7%"><span class="sr-only">Short-only TTT </span><b>30.7</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-short" style="--score:30.7%"></i></span></span></td><td><span class="sca-value" title="Mem-TTT: 30.7%"><span class="sr-only">Mem-TTT </span><b>30.7</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-ours" style="--score:30.7%"></i></span></span></td></tr>
+    <tr><th scope="row">Video<wbr>Place<wbr>Order</th><td><span class="sca-value" title="No memory: 24.7%"><span class="sr-only">No memory </span><b>24.7</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-base" style="--score:24.7%"></i></span></span></td><td><span class="sca-value" title="Short-only TTT: 27.3%"><span class="sr-only">Short-only TTT </span><b>27.3</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-short" style="--score:27.3%"></i></span></span></td><td><span class="sca-value" title="Mem-TTT: 32.7%"><span class="sr-only">Mem-TTT </span><b>32.7</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-ours" style="--score:32.7%"></i></span></span></td></tr>
+    </tbody><tfoot><tr><th scope="row">Suite mean</th><td>16.5%</td><td>23.2%</td><td>30.2%</td></tr></tfoot></table></section>
+    <section class="sca-suite" data-reveal="group" aria-labelledby="sca-imitation"><h5 id="sca-imitation">Imitation</h5>
+    <table aria-labelledby="sca-imitation"><colgroup><col class="sca-task-col"><col span="3"></colgroup><thead><tr><th scope="col">Task</th><th scope="col">No memory</th><th scope="col">Short only</th><th scope="col">Mem-TTT</th></tr></thead><tbody>
+    <tr><th scope="row">Move<wbr>Cube</th><td><span class="sca-value" title="No memory: 22.7%"><span class="sr-only">No memory </span><b>22.7</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-base" style="--score:22.7%"></i></span></span></td><td><span class="sca-value" title="Short-only TTT: 31.3%"><span class="sr-only">Short-only TTT </span><b>31.3</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-short" style="--score:31.3%"></i></span></span></td><td><span class="sca-value" title="Mem-TTT: 49.3%"><span class="sr-only">Mem-TTT </span><b>49.3</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-ours" style="--score:49.3%"></i></span></span></td></tr>
+    <tr><th scope="row">Insert<wbr>Peg</th><td><span class="sca-value" title="No memory: 1.3%"><span class="sr-only">No memory </span><b>1.3</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-base" style="--score:1.3%"></i></span></span></td><td><span class="sca-value" title="Short-only TTT: 2.0%"><span class="sr-only">Short-only TTT </span><b>2.0</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-short" style="--score:2.0%"></i></span></span></td><td><span class="sca-value" title="Mem-TTT: 3.3%"><span class="sr-only">Mem-TTT </span><b>3.3</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-ours" style="--score:3.3%"></i></span></span></td></tr>
+    <tr><th scope="row">Pattern<wbr>Lock</th><td><span class="sca-value" title="No memory: 10.0%"><span class="sr-only">No memory </span><b>10.0</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-base" style="--score:10.0%"></i></span></span></td><td><span class="sca-value" title="Short-only TTT: 12.0%"><span class="sr-only">Short-only TTT </span><b>12.0</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-short" style="--score:12.0%"></i></span></span></td><td><span class="sca-value" title="Mem-TTT: 10.7%"><span class="sr-only">Mem-TTT </span><b>10.7</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-ours" style="--score:10.7%"></i></span></span></td></tr>
+    <tr><th scope="row">Route<wbr>Stick</th><td><span class="sca-value" title="No memory: 3.3%"><span class="sr-only">No memory </span><b>3.3</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-base" style="--score:3.3%"></i></span></span></td><td><span class="sca-value" title="Short-only TTT: 6.0%"><span class="sr-only">Short-only TTT </span><b>6.0</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-short" style="--score:6.0%"></i></span></span></td><td><span class="sca-value" title="Mem-TTT: 15.3%"><span class="sr-only">Mem-TTT </span><b>15.3</b><span class="sr-only">%</span><span class="sca-track" aria-hidden="true"><i class="sc-a-ours" style="--score:15.3%"></i></span></span></td></tr>
+    </tbody><tfoot><tr><th scope="row">Suite mean</th><td>9.3%</td><td>12.8%</td><td>19.7%</td></tr></tfoot></table></section>
+  </div></article>
+</section>
+  </div>
+<section id="simulation-rollouts" class="simulation-gallery" aria-labelledby="sim-film-title">
+  <div class="wrap" id="benchmark-video" data-reading-stop="simulation-rollouts">
+    <div class="sg-title"><h2 class="section-title" id="sim-film-title">Simulation rollouts</h2>
+      <button type="button" class="sg-motion" aria-controls="sg-rmb sg-mme" hidden>Pause motion</button></div>
+    <div class="sg-group" data-suite="rmb">
+      <div class="sg-heading"><h3 id="sg-rmb-title">RMBench</h3>
+        <div class="sg-nav" role="group" aria-label="Browse RMBench tasks" hidden>
+          <button type="button" class="sg-prev" aria-label="Previous RMBench tasks" aria-controls="sg-rmb" disabled><i aria-hidden="true"></i></button>
+          <button type="button" class="sg-next" aria-label="Next RMBench tasks" aria-controls="sg-rmb"><i aria-hidden="true"></i></button>
+        </div></div>
+      <ul class="sg-rail" id="sg-rmb" aria-labelledby="sg-rmb-title" tabindex="0">
+        <li class="sg-card"><figure><button type="button" class="sg-frame" aria-label="Next frame of Cover Blocks" disabled><img src="assets/rollout-gallery/rmb-cover-blocks.webp" width="1280" height="240" loading="lazy" decoding="async" alt="Cover Blocks rollout"></button><figcaption>Cover Blocks</figcaption></figure></li>
+        <li class="sg-card"><figure><button type="button" class="sg-frame" aria-label="Next frame of Rearrange Blocks" disabled><img src="assets/rollout-gallery/rmb-rearrange-blocks.webp" width="1280" height="240" loading="lazy" decoding="async" alt="Rearrange Blocks rollout"></button><figcaption>Rearrange Blocks</figcaption></figure></li>
+        <li class="sg-card"><figure><button type="button" class="sg-frame" aria-label="Next frame of Blocks Ranking" disabled><img src="assets/rollout-gallery/rmb-blocks-ranking-try.webp" width="1280" height="240" loading="lazy" decoding="async" alt="Blocks Ranking rollout"></button><figcaption>Blocks Ranking</figcaption></figure></li>
+        <li class="sg-card"><figure><button type="button" class="sg-frame" aria-label="Next frame of Battery Try" disabled><img src="assets/rollout-gallery/rmb-battery-try.webp" width="1280" height="240" loading="lazy" decoding="async" alt="Battery Try rollout"></button><figcaption>Battery Try</figcaption></figure></li>
+        <li class="sg-card"><figure><button type="button" class="sg-frame" aria-label="Next frame of Press Button" disabled><img src="assets/rollout-gallery/rmb-press-button.webp" width="1280" height="240" loading="lazy" decoding="async" alt="Press Button rollout"></button><figcaption>Press Button</figcaption></figure></li>
+        <li class="sg-card"><figure><button type="button" class="sg-frame" aria-label="Next frame of Put Back Block" disabled><img src="assets/rollout-gallery/rmb-put-back-block.webp" width="1280" height="240" loading="lazy" decoding="async" alt="Put Back Block rollout"></button><figcaption>Put Back Block</figcaption></figure></li>
+        <li class="sg-card"><figure><button type="button" class="sg-frame" aria-label="Next frame of Swap T" disabled><img src="assets/rollout-gallery/rmb-swap-t.webp" width="1280" height="240" loading="lazy" decoding="async" alt="Swap T rollout"></button><figcaption>Swap T</figcaption></figure></li>
+        <li class="sg-card"><figure><button type="button" class="sg-frame" aria-label="Next frame of Swap Blocks" disabled><img src="assets/rollout-gallery/rmb-swap-blocks.webp" width="1280" height="240" loading="lazy" decoding="async" alt="Swap Blocks rollout"></button><figcaption>Swap Blocks</figcaption></figure></li>
+        <li class="sg-card"><figure><button type="button" class="sg-frame" aria-label="Next frame of Observe and Pickup" disabled><img src="assets/rollout-gallery/rmb-observe-and-pickup.webp" width="1280" height="240" loading="lazy" decoding="async" alt="Observe and Pickup rollout"></button><figcaption>Observe and Pickup</figcaption></figure></li>
+      </ul>
+    </div>
+    <div class="sg-group" data-suite="mme">
+      <div class="sg-heading"><h3 id="sg-mme-title">RoboMME</h3>
+        <div class="sg-nav" role="group" aria-label="Browse RoboMME tasks" hidden>
+          <button type="button" class="sg-prev" aria-label="Previous RoboMME tasks" aria-controls="sg-mme" disabled><i aria-hidden="true"></i></button>
+          <button type="button" class="sg-next" aria-label="Next RoboMME tasks" aria-controls="sg-mme"><i aria-hidden="true"></i></button>
+        </div></div>
+      <ul class="sg-rail" id="sg-mme" aria-labelledby="sg-mme-title" tabindex="0">
+        <li class="sg-card"><figure><button type="button" class="sg-frame" aria-label="Next frame of BinFill" disabled><img src="assets/rollout-gallery/mme-binfill.webp" width="2048" height="256" loading="lazy" decoding="async" alt="BinFill rollout"></button><figcaption>BinFill</figcaption></figure></li>
+        <li class="sg-card"><figure><button type="button" class="sg-frame" aria-label="Next frame of PickXtimes" disabled><img src="assets/rollout-gallery/mme-pickxtimes.webp" width="2048" height="256" loading="lazy" decoding="async" alt="PickXtimes rollout"></button><figcaption>PickXtimes</figcaption></figure></li>
+        <li class="sg-card"><figure><button type="button" class="sg-frame" aria-label="Next frame of SwingXtimes" disabled><img src="assets/rollout-gallery/mme-swingxtimes.webp" width="2048" height="256" loading="lazy" decoding="async" alt="SwingXtimes rollout"></button><figcaption>SwingXtimes</figcaption></figure></li>
+        <li class="sg-card"><figure><button type="button" class="sg-frame" aria-label="Next frame of StopCube" disabled><img src="assets/rollout-gallery/mme-stopcube.webp" width="2048" height="256" loading="lazy" decoding="async" alt="StopCube rollout"></button><figcaption>StopCube</figcaption></figure></li>
+        <li class="sg-card"><figure><button type="button" class="sg-frame" aria-label="Next frame of VideoUnmask" disabled><img src="assets/rollout-gallery/mme-videounmask.webp" width="2048" height="256" loading="lazy" decoding="async" alt="VideoUnmask rollout"></button><figcaption>VideoUnmask</figcaption></figure></li>
+        <li class="sg-card"><figure><button type="button" class="sg-frame" aria-label="Next frame of ButtonUnmask" disabled><img src="assets/rollout-gallery/mme-buttonunmask.webp" width="2048" height="256" loading="lazy" decoding="async" alt="ButtonUnmask rollout"></button><figcaption>ButtonUnmask</figcaption></figure></li>
+        <li class="sg-card"><figure><button type="button" class="sg-frame" aria-label="Next frame of VideoUnmaskSwap" disabled><img src="assets/rollout-gallery/mme-videounmaskswap.webp" width="2048" height="256" loading="lazy" decoding="async" alt="VideoUnmaskSwap rollout"></button><figcaption>VideoUnmaskSwap</figcaption></figure></li>
+        <li class="sg-card"><figure><button type="button" class="sg-frame" aria-label="Next frame of ButtonUnmaskSwap" disabled><img src="assets/rollout-gallery/mme-buttonunmaskswap.webp" width="2048" height="256" loading="lazy" decoding="async" alt="ButtonUnmaskSwap rollout"></button><figcaption>ButtonUnmaskSwap</figcaption></figure></li>
+        <li class="sg-card"><figure><button type="button" class="sg-frame" aria-label="Next frame of PickHighlight" disabled><img src="assets/rollout-gallery/mme-pickhighlight.webp" width="2048" height="256" loading="lazy" decoding="async" alt="PickHighlight rollout"></button><figcaption>PickHighlight</figcaption></figure></li>
+        <li class="sg-card"><figure><button type="button" class="sg-frame" aria-label="Next frame of VideoRepick" disabled><img src="assets/rollout-gallery/mme-videorepick.webp" width="2048" height="256" loading="lazy" decoding="async" alt="VideoRepick rollout"></button><figcaption>VideoRepick</figcaption></figure></li>
+        <li class="sg-card"><figure><button type="button" class="sg-frame" aria-label="Next frame of VideoPlaceButton" disabled><img src="assets/rollout-gallery/mme-videoplacebutton.webp" width="2048" height="256" loading="lazy" decoding="async" alt="VideoPlaceButton rollout"></button><figcaption>VideoPlaceButton</figcaption></figure></li>
+        <li class="sg-card"><figure><button type="button" class="sg-frame" aria-label="Next frame of VideoPlaceOrder" disabled><img src="assets/rollout-gallery/mme-videoplaceorder.webp" width="2048" height="256" loading="lazy" decoding="async" alt="VideoPlaceOrder rollout"></button><figcaption>VideoPlaceOrder</figcaption></figure></li>
+        <li class="sg-card"><figure><button type="button" class="sg-frame" aria-label="Next frame of MoveCube" disabled><img src="assets/rollout-gallery/mme-movecube.webp" width="2048" height="256" loading="lazy" decoding="async" alt="MoveCube rollout"></button><figcaption>MoveCube</figcaption></figure></li>
+        <li class="sg-card"><figure><button type="button" class="sg-frame" aria-label="Next frame of InsertPeg" disabled><img src="assets/rollout-gallery/mme-insertpeg.webp" width="2048" height="256" loading="lazy" decoding="async" alt="InsertPeg rollout"></button><figcaption>InsertPeg</figcaption></figure></li>
+        <li class="sg-card"><figure><button type="button" class="sg-frame" aria-label="Next frame of PatternLock" disabled><img src="assets/rollout-gallery/mme-patternlock.webp" width="2048" height="256" loading="lazy" decoding="async" alt="PatternLock rollout"></button><figcaption>PatternLock</figcaption></figure></li>
+        <li class="sg-card"><figure><button type="button" class="sg-frame" aria-label="Next frame of RouteStick" disabled><img src="assets/rollout-gallery/mme-routestick.webp" width="2048" height="256" loading="lazy" decoding="async" alt="RouteStick rollout"></button><figcaption>RouteStick</figcaption></figure></li>
+      </ul>
+    </div>
+  </div>
+</section>
+  <div class="wrap sc-hardware-wrap">
+    <section class="sc-hardware-atlas" aria-labelledby="sc-hw-title" data-reading-stop="robot-results"><div class="sc-atlas-head" data-reveal="heading"><div><h3 id="sc-hw-title">Real-robot success by task</h3></div></div>
+      <div class="sc-hw-grid">
+<article class="sc-hw-task" data-reveal="group"><h4>Rearrange Blocks</h4>
+<div class="sc-hw-method"><div><span>No memory</span><b>35%</b></div><div class="sc-hw-track"><i aria-hidden="true" class="sc-a-base" style="--score:35%"></i></div><small>7/20 trials</small></div>
+<div class="sc-hw-method"><div><span>Mem-TTT</span><b>90%</b></div><div class="sc-hw-track"><i aria-hidden="true" class="sc-a-ours" style="--score:90%"></i></div><small>18/20 trials</small></div>
+</article>
+<article class="sc-hw-task" data-reveal="group"><h4>Match Object</h4>
+<div class="sc-hw-method"><div><span>No memory</span><b>30%</b></div><div class="sc-hw-track"><i aria-hidden="true" class="sc-a-base" style="--score:30%"></i></div><small>6/20 trials</small></div>
+<div class="sc-hw-method"><div><span>Mem-TTT</span><b>85%</b></div><div class="sc-hw-track"><i aria-hidden="true" class="sc-a-ours" style="--score:85%"></i></div><small>17/20 trials</small></div>
+</article>
+<article class="sc-hw-task" data-reveal="group"><h4>Press Button</h4>
+<div class="sc-hw-method"><div><span>No memory</span><b>8.9%</b></div><div class="sc-hw-track"><i aria-hidden="true" class="sc-a-base" style="--score:8.9%"></i></div><small>4/45 trials</small></div>
+<div class="sc-hw-method"><div><span>Mem-TTT</span><b>51.1%</b></div><div class="sc-hw-track"><i aria-hidden="true" class="sc-a-ours" style="--score:51.1%"></i></div><small>23/45 trials</small></div>
+</article>
+<article class="sc-hw-task" data-reveal="group"><h4>Wipe Bowl</h4>
+<div class="sc-hw-method"><div><span>No memory</span><b>60%</b></div><div class="sc-hw-track"><i aria-hidden="true" class="sc-a-base" style="--score:60%"></i></div><small>12/20 trials</small></div>
+<div class="sc-hw-method"><div><span>Mem-TTT</span><b>85%</b></div><div class="sc-hw-track"><i aria-hidden="true" class="sc-a-ours" style="--score:85%"></i></div><small>17/20 trials</small></div>
+</article>
+</div></section>
+  </div>
+</section>
+<section class="wrap section hardware" id="hardware" aria-labelledby="hardware-title">
+    <h2 class="section-title" id="hardware-title" data-reveal="ink">Bimanual rollouts</h2>
+    <p class="rollout-intro">Two seven-axis arms and two five-finger hands execute 40-step action chunks. Memory resets each trial and contains only the history preceding each chunk.</p>
+    <div class="hardware-reader"><div class="rollout-tabs" role="tablist" aria-label="Real-robot tasks">
+      <a href="assets/rollouts/rearrange.mp4" id="rollout-tab-rearrange" class="rollout-tab" role="tab" aria-selected="true" aria-controls="rollout-panel-rearrange" tabindex="0"><img src="assets/task-rearrange.webp" width="56" height="42" loading="lazy" alt=""><span>Rearrange Blocks</span></a>
+      <a href="assets/rollouts/match.mp4" id="rollout-tab-match" class="rollout-tab" role="tab" aria-selected="false" aria-controls="rollout-panel-match" tabindex="-1"><img src="assets/task-match.webp" width="56" height="42" loading="lazy" alt=""><span>Match Object</span></a>
+      <a href="assets/rollouts/press.mp4" id="rollout-tab-press" class="rollout-tab" role="tab" aria-selected="false" aria-controls="rollout-panel-press" tabindex="-1"><img src="assets/task-press.webp" width="56" height="42" loading="lazy" alt=""><span>Press Button</span></a>
+      <a href="assets/rollouts/wipe.mp4" id="rollout-tab-wipe" class="rollout-tab" role="tab" aria-selected="false" aria-controls="rollout-panel-wipe" tabindex="-1"><img src="assets/task-wipe.webp" width="56" height="42" loading="lazy" alt=""><span>Wipe Bowl</span></a>
+    </div>
+    <div class="rollout-panel" id="rollout-panel-rearrange" role="tabpanel" aria-labelledby="rollout-tab-rearrange">
+      <figure class="rollout-figure">
+        <video class="rollout-video" width="1280" height="720" controls muted playsinline preload="none" poster="assets/rollouts/rearrange.webp" src="assets/rollouts/rearrange.mp4" aria-label="Rearrange Blocks comparative robot trials" aria-describedby="rollout-caption-rearrange"><a href="assets/rollouts/rearrange.mp4">Open Rearrange Blocks film excerpt</a></video>
+        <figcaption class="rollout-notes" id="rollout-caption-rearrange">
+          <h3>Return the original block</h3>
+          <p>The robot moves a second, identical block onto the empty mat, presses the button, then returns the original block to the center. The original starts on the left in the large view and on the right in both insets. The lower-right no-memory policy picks its twin.</p>
+          <button class="rollout-cue" type="button" data-rollout-seek="10"><span class="play" aria-hidden="true"></span>Block selection</button>
+        </figcaption>
+      </figure>
+    </div>
+    <div class="rollout-panel" id="rollout-panel-match" role="tabpanel" aria-labelledby="rollout-tab-match" hidden>
+      <figure class="rollout-figure">
+        <video class="rollout-video" width="1280" height="720" controls muted playsinline preload="none" poster="assets/rollouts/match.webp" src="assets/rollouts/match.mp4" aria-label="Match Object comparative robot trials" aria-describedby="rollout-caption-match"><a href="assets/rollouts/match.mp4">Open Match Object film excerpt</a></video>
+        <figcaption class="rollout-notes" id="rollout-caption-match">
+          <h3>Match the hidden can</h3>
+          <p>After the box closes, Mem-TTT matches the hidden can in black (large view) and red (upper right). The no-memory policy hides red but selects black (lower right).</p>
+          <button class="rollout-cue" type="button" data-rollout-seek="10"><span class="play" aria-hidden="true"></span>Can selection</button>
+        </figcaption>
+      </figure>
+    </div>
+    <div class="rollout-panel" id="rollout-panel-press" role="tabpanel" aria-labelledby="rollout-tab-press" hidden>
+      <figure class="rollout-figure">
+        <video class="rollout-video" width="1280" height="720" controls muted playsinline preload="none" poster="assets/rollouts/press.webp" src="assets/rollouts/press.mp4" aria-label="Press Button comparative robot trials" aria-describedby="rollout-caption-press"><a href="assets/rollouts/press.mp4">Open Press Button film excerpt</a></video>
+        <figcaption class="rollout-notes" id="rollout-caption-press">
+          <h3>Three left presses, one middle press</h3>
+          <p>Both trials require a final confirmation on the right. The Mem-TTT trial stops at three left presses. The failure example on the right counts four.</p>
+          <button class="rollout-cue" type="button" data-rollout-seek="7"><span class="play" aria-hidden="true"></span>Fourth press</button>
+        </figcaption>
+      </figure>
+    </div>
+    <div class="rollout-panel" id="rollout-panel-wipe" role="tabpanel" aria-labelledby="rollout-tab-wipe" hidden>
+      <figure class="rollout-figure">
+        <video class="rollout-video" width="1280" height="720" controls muted playsinline preload="none" poster="assets/rollouts/wipe.webp" src="assets/rollouts/wipe.mp4" aria-label="Wipe Bowl comparative robot trials" aria-describedby="rollout-caption-wipe"><a href="assets/rollouts/wipe.mp4">Open Wipe Bowl film excerpt</a></video>
+        <figcaption class="rollout-notes" id="rollout-caption-wipe">
+          <h3>Wipe and release</h3>
+          <p>One hand steadies the bowl while the other wipes. At normal speed, the sponge clears the rim on the left. Mem-TTT sets it down while the no-memory policy on the right keeps rubbing.</p>
+          <button class="rollout-cue" type="button" data-rollout-seek="12"><span class="play" aria-hidden="true"></span>Final wipe</button>
+        </figcaption>
+      </figure>
+    </div>
+    </div>
+  </section>
+<section class="ab-section" id="ablations" aria-labelledby="ab-title">
+  <div class="wrap section">
+    
+    <h2 class="feature-title" id="ab-title" data-reveal="ink">Memory interventions and ablations</h2>
+    <div class="ab-lab" data-ab-lab>
+      <div class="ab-modes chapter-switch" role="tablist" aria-label="Experiment design">
+        <button type="button" role="tab" id="ab-intervene" aria-controls="ab-panel" aria-selected="true" data-ab-mode="intervene">Intervene at deployment</button>
+        <button type="button" role="tab" id="ab-components" aria-controls="ab-panel" aria-selected="false" tabindex="-1" data-ab-mode="components">Retrain components</button>
+        <button type="button" role="tab" id="ab-targets" aria-controls="ab-panel" aria-selected="false" tabindex="-1" data-ab-mode="targets">Retrain recall targets</button>
+      </div>
+      <div class="ab-panel" id="ab-panel" role="tabpanel" aria-labelledby="ab-intervene">
+        <div class="ab-chart-side">
+          <div class="ab-chart-head"><h3>Task success</h3>
+            <div class="ab-bench" role="group" aria-label="Ablation benchmark">
+              <button type="button" data-ab-bench="rmb" aria-pressed="true">RMBench</button><button type="button" data-ab-bench="mme" aria-pressed="false">RoboMME</button>
+            </div>
+          </div>
+          <p class="ab-scope" data-ab-scope>Fixed policy weights. Nine task-specific GR00T N1.7 policies, 900 episodes per condition. Full Mem-TTT uses the reference run.</p>
+          <div class="ab-chart" data-ab-rows role="group" aria-label="Select a condition to inspect">
+            <button type="button" class="ab-row" data-ab-key="full" aria-pressed="false" style="--rate:79.1%"><span>Normal online writes</span><i aria-hidden="true"></i><strong>79.1%</strong></button>
+            <button type="button" class="ab-row" data-ab-key="freezeVisual" aria-pressed="true" style="--rate:17.8%"><span>Freeze visual writes</span><i aria-hidden="true"></i><strong>17.8%</strong></button>
+            <button type="button" class="ab-row" data-ab-key="freezeAction" aria-pressed="false" style="--rate:21.7%"><span>Freeze action writes</span><i aria-hidden="true"></i><strong>21.7%</strong></button>
+            <button type="button" class="ab-row" data-ab-key="zero" aria-pressed="false" style="--rate:.4%"><span>Zero the summaries</span><i aria-hidden="true"></i><strong>0.4%</strong></button>
+            <button type="button" class="ab-row" data-ab-key="swap" aria-pressed="false" style="--rate:25.6%"><span>Use another episode</span><i aria-hidden="true"></i><strong>25.6%</strong></button>
+            <button type="button" class="ab-row" data-ab-key="off" aria-pressed="false" style="--rate:.8%"><span>All writes off</span><i aria-hidden="true"></i><strong>0.8%</strong></button>
+          </div>
+        </div>
+        <div class="ab-inspect">
+          <div class="ab-dark">
+            <div class="ab-inspect-head"><h4 data-ab-title>Freeze visual writes</h4><button type="button" class="ab-replay" data-ab-replay aria-label="Replay the experiment animation">Replay</button></div>
+            <div data-ab-flow class="ab-flow" aria-hidden="true">
+              <div class="ab-lane" data-ab-lane="vision" data-state="frozen"><img src="assets/tree/visual-writer.png" width="32" height="32" alt=""><span>Visual writer</span><i class="ab-wire"></i><b>Frozen</b></div>
+              <div class="ab-lane" data-ab-lane="action" data-state="active"><img src="assets/tree/action-writer.png" width="32" height="32" alt=""><span>Action writer</span><i class="ab-wire"></i><b>Writing</b></div>
+            </div>
+            <div data-ab-window class="ab-window" hidden aria-hidden="true">
+              <div class="ab-axis"><span>t − 6</span><span>t</span><span>t + 6</span></div><div class="ab-cells" data-ab-cells></div>
+              <p data-ab-window-label>Single frozen-VLM feature at t</p>
+            </div>
+          </div>
+          <p class="ab-finding" data-ab-finding aria-live="polite">Only the action writer updates, using executed commands and pooled visual features.</p>
+          <p class="ab-count" data-ab-count>160 successes in 900 episodes</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+  <section id="probe" class="rc-section" aria-labelledby="probe-title"><div class="wrap section rc-shell">
+    <h2 class="section-title" id="probe-title" data-reveal="ink">Recall after occlusion in Cover Blocks</h2>
+    <p class="rc-intro">At step 860, we query a 16-token Long-64 node about earlier block layouts. The target stays fixed when we swap in memory from a different block order.</p>
+    <div class="rc-board">
+      <div class="rc-strip"><div class="rc-strip-key"><strong>Query step</strong></div>
+      <div class="rc-steps" role="group" aria-label="Earlier query step"><button type="button" class="rc-step" data-probe-step="30" id="rc-tab-30" aria-controls="rc-step-30" aria-pressed="true" aria-label="Step 30. Current memory 0.062, swapped memory 0.151 mean squared error.">
+     <img src="assets/probe/step-30.webp" alt="" width="320" height="240"><span><b>Step 30</b></span></button><button type="button" class="rc-step" data-probe-step="120" id="rc-tab-120" aria-controls="rc-step-120" aria-pressed="false" aria-label="Step 120. Current memory 0.023, swapped memory 0.097 mean squared error.">
+     <img src="assets/probe/step-120.webp" alt="" width="320" height="240"><span><b>Step 120</b></span></button><button type="button" class="rc-step" data-probe-step="240" id="rc-tab-240" aria-controls="rc-step-240" aria-pressed="false" aria-label="Step 240. Current memory 0.060, swapped memory 0.137 mean squared error.">
+     <img src="assets/probe/step-240.webp" alt="" width="320" height="240"><span><b>Step 240</b></span></button></div></div>
+      <div class="rc-body"><article id="rc-step-30" data-rc-scene="30" class="rc-scene" aria-labelledby="rc-tab-30" >
+       <div class="rc-scene-grid">
+         <div class="rc-target"><div class="rc-target-head"><h3>Fixed target</h3><p>Episode 0 · step 30</p></div><div class="rc-frame"><img src="assets/probe/step-30.webp" alt="All three blocks are visible. Earlier camera view from the target episode." width="320" height="240"><i class="rc-mask" aria-hidden="true"></i></div><p class="rc-scene-caption">All three blocks are visible.</p></div>
+         <div class="rc-memory rc-own"><div class="rc-metric"><h3>Current memory</h3><p>0.062<small> MSE</small></p></div>
+       <div class="rc-map" role="img" aria-label="Current memory, mean squared error at step 30. Each row from left to right. Row 1: 0.044, 0.045, 0.071, 0.074. Row 2: 0.043, 0.050, 0.082, 0.061. Row 3: 0.036, 0.057, 0.055, 0.055. Row 4: 0.069, 0.087, 0.092, 0.072."><span style="--cell:#eef3f6;--digits:#0b1a21" title="Row 1, column 1 · 0.04440 MSE">.044</span><span style="--cell:#edf3f6;--digits:#0b1a21" title="Row 1, column 2 · 0.04511 MSE">.045</span><span style="--cell:#e8eff3;--digits:#0b1a21" title="Row 1, column 3 · 0.07054 MSE">.071</span><span style="--cell:#e7eff3;--digits:#0b1a21" title="Row 1, column 4 · 0.07444 MSE">.074</span><span style="--cell:#eef3f6;--digits:#0b1a21" title="Row 2, column 1 · 0.04346 MSE">.043</span><span style="--cell:#ecf3f6;--digits:#0b1a21" title="Row 2, column 2 · 0.04974 MSE">.050</span><span style="--cell:#e5eef2;--digits:#0b1a21" title="Row 2, column 3 · 0.08238 MSE">.082</span><span style="--cell:#eaf1f4;--digits:#0b1a21" title="Row 2, column 4 · 0.06092 MSE">.061</span><span style="--cell:#f0f5f7;--digits:#0b1a21" title="Row 3, column 1 · 0.03611 MSE">.036</span><span style="--cell:#ebf1f5;--digits:#0b1a21" title="Row 3, column 2 · 0.05700 MSE">.057</span><span style="--cell:#ebf2f5;--digits:#0b1a21" title="Row 3, column 3 · 0.05458 MSE">.055</span><span style="--cell:#ebf2f5;--digits:#0b1a21" title="Row 3, column 4 · 0.05533 MSE">.055</span><span style="--cell:#e8f0f4;--digits:#0b1a21" title="Row 4, column 1 · 0.06871 MSE">.069</span><span class="rc-hot" style="--cell:#e4edf2;--digits:#0b1a21" title="Row 4, column 2 · 0.08671 MSE">.087</span><span style="--cell:#e2ecf1;--digits:#0b1a21" title="Row 4, column 3 · 0.09243 MSE">.092</span><span style="--cell:#e7eff3;--digits:#0b1a21" title="Row 4, column 4 · 0.07159 MSE">.072</span><i class="rc-mask" aria-hidden="true"></i></div>
+       <div class="rc-origin"><img src="assets/probe/step-30.webp" alt="The blocks in episode 0 start in blue, green, red order." width="320" height="240"><p>Episode 0 · step 30<b>Blue · green · red</b></p></div></div>
+         <div class="rc-memory rc-other"><div class="rc-metric"><h3>Swapped memory</h3><p>0.151<small> MSE</small></p></div>
+       <div class="rc-map" role="img" aria-label="Swapped memory, mean squared error at step 30. Each row from left to right. Row 1: 0.043, 0.060, 0.109, 0.088. Row 2: 0.044, 0.055, 0.060, 0.048. Row 3: 0.063, 0.184, 0.179, 0.200. Row 4: 0.235, 0.469, 0.275, 0.310."><span style="--cell:#eef3f6;--digits:#0b1a21" title="Row 1, column 1 · 0.04335 MSE">.043</span><span style="--cell:#eaf1f4;--digits:#0b1a21" title="Row 1, column 2 · 0.06006 MSE">.060</span><span style="--cell:#dfeaef;--digits:#0b1a21" title="Row 1, column 3 · 0.10924 MSE">.109</span><span style="--cell:#e4edf1;--digits:#0b1a21" title="Row 1, column 4 · 0.08784 MSE">.088</span><span style="--cell:#eef3f6;--digits:#0b1a21" title="Row 2, column 1 · 0.04412 MSE">.044</span><span style="--cell:#ebf2f5;--digits:#0b1a21" title="Row 2, column 2 · 0.05499 MSE">.055</span><span style="--cell:#eaf1f4;--digits:#0b1a21" title="Row 2, column 3 · 0.06042 MSE">.060</span><span style="--cell:#edf3f6;--digits:#0b1a21" title="Row 2, column 4 · 0.04779 MSE">.048</span><span style="--cell:#e9f1f4;--digits:#0b1a21" title="Row 3, column 1 · 0.06321 MSE">.063</span><span style="--cell:#c0d5e0;--digits:#0b1a21" title="Row 3, column 2 · 0.18411 MSE">.184</span><span style="--cell:#c3d6e1;--digits:#0b1a21" title="Row 3, column 3 · 0.17871 MSE">.179</span><span style="--cell:#b9d0dc;--digits:#0b1a21" title="Row 3, column 4 · 0.19977 MSE">.200</span><span style="--cell:#aac5d4;--digits:#0b1a21" title="Row 4, column 1 · 0.23503 MSE">.235</span><span class="rc-hot" style="--cell:#386c87;--digits:#ffffff" title="Row 4, column 2 · 0.46874 MSE">.469</span><span style="--cell:#93b5c7;--digits:#0b1a21" title="Row 4, column 3 · 0.27487 MSE">.275</span><span style="--cell:#7ea5bb;--digits:#0b1a21" title="Row 4, column 4 · 0.31039 MSE">.310</span><i class="rc-mask" aria-hidden="true"></i></div>
+       <div class="rc-origin"><img src="assets/probe/episode-1-step-30.webp" alt="The blocks in episode 1 start in red, green, blue order." width="320" height="240"><p>Episode 1 · step 30<b>Red · green · blue</b></p></div></div>
+       </div>
+       <div class="rc-findings"><p>Swapped / current MSE <strong>2.44×</strong></p><p>Largest increase at row 4, column 2 <b>0.087 → 0.469</b></p></div></article><article id="rc-step-120" data-rc-scene="120" class="rc-scene" aria-labelledby="rc-tab-120" hidden>
+       <div class="rc-scene-grid">
+         <div class="rc-target"><div class="rc-target-head"><h3>Fixed target</h3><p>Episode 0 · step 120</p></div><div class="rc-frame"><img src="assets/probe/step-120.webp" alt="The left cover hides the blue block. Earlier camera view from the target episode." width="320" height="240"><i class="rc-mask" aria-hidden="true"></i></div><p class="rc-scene-caption">The left cover hides the blue block.</p></div>
+         <div class="rc-memory rc-own"><div class="rc-metric"><h3>Current memory</h3><p>0.023<small> MSE</small></p></div>
+       <div class="rc-map" role="img" aria-label="Current memory, mean squared error at step 120. Each row from left to right. Row 1: 0.015, 0.020, 0.030, 0.029. Row 2: 0.021, 0.019, 0.017, 0.020. Row 3: 0.019, 0.019, 0.025, 0.023. Row 4: 0.019, 0.042, 0.037, 0.018."><span style="--cell:#f5f8f9;--digits:#0b1a21" title="Row 1, column 1 · 0.01493 MSE">.015</span><span style="--cell:#f3f7f9;--digits:#0b1a21" title="Row 1, column 2 · 0.01950 MSE">.020</span><span style="--cell:#f1f5f8;--digits:#0b1a21" title="Row 1, column 3 · 0.03025 MSE">.030</span><span style="--cell:#f1f6f8;--digits:#0b1a21" title="Row 1, column 4 · 0.02922 MSE">.029</span><span style="--cell:#f3f7f9;--digits:#0b1a21" title="Row 2, column 1 · 0.02061 MSE">.021</span><span style="--cell:#f4f7f9;--digits:#0b1a21" title="Row 2, column 2 · 0.01905 MSE">.019</span><span style="--cell:#f4f7f9;--digits:#0b1a21" title="Row 2, column 3 · 0.01707 MSE">.017</span><span style="--cell:#f3f7f9;--digits:#0b1a21" title="Row 2, column 4 · 0.02002 MSE">.020</span><span style="--cell:#f4f7f9;--digits:#0b1a21" title="Row 3, column 1 · 0.01851 MSE">.019</span><span style="--cell:#f4f7f9;--digits:#0b1a21" title="Row 3, column 2 · 0.01900 MSE">.019</span><span style="--cell:#f2f6f8;--digits:#0b1a21" title="Row 3, column 3 · 0.02539 MSE">.025</span><span style="--cell:#f3f7f9;--digits:#0b1a21" title="Row 3, column 4 · 0.02259 MSE">.023</span><span style="--cell:#f4f7f9;--digits:#0b1a21" title="Row 4, column 1 · 0.01898 MSE">.019</span><span style="--cell:#eef4f6;--digits:#0b1a21" title="Row 4, column 2 · 0.04241 MSE">.042</span><span style="--cell:#eff4f7;--digits:#0b1a21" title="Row 4, column 3 · 0.03705 MSE">.037</span><span class="rc-hot" style="--cell:#f4f7f9;--digits:#0b1a21" title="Row 4, column 4 · 0.01832 MSE">.018</span><i class="rc-mask" aria-hidden="true"></i></div>
+       <div class="rc-origin"><img src="assets/probe/step-30.webp" alt="The blocks in episode 0 start in blue, green, red order." width="320" height="240"><p>Episode 0 · step 30<b>Blue · green · red</b></p></div></div>
+         <div class="rc-memory rc-other"><div class="rc-metric"><h3>Swapped memory</h3><p>0.097<small> MSE</small></p></div>
+       <div class="rc-map" role="img" aria-label="Swapped memory, mean squared error at step 120. Each row from left to right. Row 1: 0.016, 0.033, 0.120, 0.061. Row 2: 0.027, 0.026, 0.037, 0.059. Row 3: 0.027, 0.025, 0.090, 0.182. Row 4: 0.033, 0.058, 0.357, 0.408."><span style="--cell:#f4f8f9;--digits:#0b1a21" title="Row 1, column 1 · 0.01619 MSE">.016</span><span style="--cell:#f0f5f7;--digits:#0b1a21" title="Row 1, column 2 · 0.03319 MSE">.033</span><span style="--cell:#dce8ee;--digits:#0b1a21" title="Row 1, column 3 · 0.12007 MSE">.120</span><span style="--cell:#eaf1f4;--digits:#0b1a21" title="Row 1, column 4 · 0.06108 MSE">.061</span><span style="--cell:#f2f6f8;--digits:#0b1a21" title="Row 2, column 1 · 0.02730 MSE">.027</span><span style="--cell:#f2f6f8;--digits:#0b1a21" title="Row 2, column 2 · 0.02597 MSE">.026</span><span style="--cell:#eff4f7;--digits:#0b1a21" title="Row 2, column 3 · 0.03725 MSE">.037</span><span style="--cell:#eaf1f5;--digits:#0b1a21" title="Row 2, column 4 · 0.05862 MSE">.059</span><span style="--cell:#f2f6f8;--digits:#0b1a21" title="Row 3, column 1 · 0.02681 MSE">.027</span><span style="--cell:#f2f6f8;--digits:#0b1a21" title="Row 3, column 2 · 0.02480 MSE">.025</span><span style="--cell:#e3ecf1;--digits:#0b1a21" title="Row 3, column 3 · 0.09014 MSE">.090</span><span style="--cell:#c1d5e0;--digits:#0b1a21" title="Row 3, column 4 · 0.18172 MSE">.182</span><span style="--cell:#f0f5f7;--digits:#0b1a21" title="Row 4, column 1 · 0.03299 MSE">.033</span><span style="--cell:#eaf1f5;--digits:#0b1a21" title="Row 4, column 2 · 0.05802 MSE">.058</span><span style="--cell:#6291ab;--digits:#0b1a21" title="Row 4, column 3 · 0.35699 MSE">.357</span><span class="rc-hot" style="--cell:#4e809a;--digits:#000000" title="Row 4, column 4 · 0.40782 MSE">.408</span><i class="rc-mask" aria-hidden="true"></i></div>
+       <div class="rc-origin"><img src="assets/probe/episode-1-step-30.webp" alt="The blocks in episode 1 start in red, green, blue order." width="320" height="240"><p>Episode 1 · step 30<b>Red · green · blue</b></p></div></div>
+       </div>
+       <div class="rc-findings"><p>Swapped / current MSE <strong>4.18×</strong></p><p>Largest increase at row 4, column 4 <b>0.018 → 0.408</b></p></div></article><article id="rc-step-240" data-rc-scene="240" class="rc-scene" aria-labelledby="rc-tab-240" hidden>
+       <div class="rc-scene-grid">
+         <div class="rc-target"><div class="rc-target-head"><h3>Fixed target</h3><p>Episode 0 · step 240</p></div><div class="rc-frame"><img src="assets/probe/step-240.webp" alt="The green block is now covered. Earlier camera view from the target episode." width="320" height="240"><i class="rc-mask" aria-hidden="true"></i></div><p class="rc-scene-caption">The green block is now covered.</p></div>
+         <div class="rc-memory rc-own"><div class="rc-metric"><h3>Current memory</h3><p>0.060<small> MSE</small></p></div>
+       <div class="rc-map" role="img" aria-label="Current memory, mean squared error at step 240. Each row from left to right. Row 1: 0.041, 0.080, 0.081, 0.051. Row 2: 0.054, 0.060, 0.076, 0.053. Row 3: 0.055, 0.068, 0.044, 0.029. Row 4: 0.068, 0.083, 0.073, 0.050."><span style="--cell:#eef4f7;--digits:#0b1a21" title="Row 1, column 1 · 0.04149 MSE">.041</span><span style="--cell:#e5eef2;--digits:#0b1a21" title="Row 1, column 2 · 0.08004 MSE">.080</span><span style="--cell:#e5eef2;--digits:#0b1a21" title="Row 1, column 3 · 0.08056 MSE">.081</span><span style="--cell:#ecf2f5;--digits:#0b1a21" title="Row 1, column 4 · 0.05096 MSE">.051</span><span style="--cell:#ebf2f5;--digits:#0b1a21" title="Row 2, column 1 · 0.05391 MSE">.054</span><span style="--cell:#eaf1f4;--digits:#0b1a21" title="Row 2, column 2 · 0.06007 MSE">.060</span><span style="--cell:#e6eff3;--digits:#0b1a21" title="Row 2, column 3 · 0.07646 MSE">.076</span><span style="--cell:#ecf2f5;--digits:#0b1a21" title="Row 2, column 4 · 0.05321 MSE">.053</span><span style="--cell:#ebf2f5;--digits:#0b1a21" title="Row 3, column 1 · 0.05536 MSE">.055</span><span style="--cell:#e8f0f4;--digits:#0b1a21" title="Row 3, column 2 · 0.06831 MSE">.068</span><span style="--cell:#eef3f6;--digits:#0b1a21" title="Row 3, column 3 · 0.04366 MSE">.044</span><span style="--cell:#f1f6f8;--digits:#0b1a21" title="Row 3, column 4 · 0.02873 MSE">.029</span><span style="--cell:#e8f0f4;--digits:#0b1a21" title="Row 4, column 1 · 0.06761 MSE">.068</span><span style="--cell:#e5eef2;--digits:#0b1a21" title="Row 4, column 2 · 0.08270 MSE">.083</span><span style="--cell:#e7eff3;--digits:#0b1a21" title="Row 4, column 3 · 0.07286 MSE">.073</span><span class="rc-hot" style="--cell:#ecf3f6;--digits:#0b1a21" title="Row 4, column 4 · 0.04999 MSE">.050</span><i class="rc-mask" aria-hidden="true"></i></div>
+       <div class="rc-origin"><img src="assets/probe/step-30.webp" alt="The blocks in episode 0 start in blue, green, red order." width="320" height="240"><p>Episode 0 · step 30<b>Blue · green · red</b></p></div></div>
+         <div class="rc-memory rc-other"><div class="rc-metric"><h3>Swapped memory</h3><p>0.137<small> MSE</small></p></div>
+       <div class="rc-map" role="img" aria-label="Swapped memory, mean squared error at step 240. Each row from left to right. Row 1: 0.051, 0.122, 0.089, 0.063. Row 2: 0.071, 0.067, 0.105, 0.071. Row 3: 0.050, 0.066, 0.117, 0.169. Row 4: 0.099, 0.088, 0.377, 0.589."><span style="--cell:#ecf2f5;--digits:#0b1a21" title="Row 1, column 1 · 0.05095 MSE">.051</span><span style="--cell:#dbe7ed;--digits:#0b1a21" title="Row 1, column 2 · 0.12248 MSE">.122</span><span style="--cell:#e3edf1;--digits:#0b1a21" title="Row 1, column 3 · 0.08947 MSE">.089</span><span style="--cell:#e9f1f4;--digits:#0b1a21" title="Row 1, column 4 · 0.06271 MSE">.063</span><span style="--cell:#e7eff3;--digits:#0b1a21" title="Row 2, column 1 · 0.07124 MSE">.071</span><span style="--cell:#e8f0f4;--digits:#0b1a21" title="Row 2, column 2 · 0.06739 MSE">.067</span><span style="--cell:#e0eaf0;--digits:#0b1a21" title="Row 2, column 3 · 0.10455 MSE">.105</span><span style="--cell:#e7eff3;--digits:#0b1a21" title="Row 2, column 4 · 0.07134 MSE">.071</span><span style="--cell:#ecf3f6;--digits:#0b1a21" title="Row 3, column 1 · 0.04989 MSE">.050</span><span style="--cell:#e9f0f4;--digits:#0b1a21" title="Row 3, column 2 · 0.06564 MSE">.066</span><span style="--cell:#dde8ee;--digits:#0b1a21" title="Row 3, column 3 · 0.11679 MSE">.117</span><span style="--cell:#c7d9e3;--digits:#0b1a21" title="Row 3, column 4 · 0.16941 MSE">.169</span><span style="--cell:#e1ebf0;--digits:#0b1a21" title="Row 4, column 1 · 0.09928 MSE">.099</span><span style="--cell:#e4edf2;--digits:#0b1a21" title="Row 4, column 2 · 0.08752 MSE">.088</span><span style="--cell:#5a8aa5;--digits:#0b1a21" title="Row 4, column 3 · 0.37655 MSE">.377</span><span class="rc-hot" style="--cell:#193d50;--digits:#ffffff" title="Row 4, column 4 · 0.58878 MSE">.589</span><i class="rc-mask" aria-hidden="true"></i></div>
+       <div class="rc-origin"><img src="assets/probe/episode-1-step-30.webp" alt="The blocks in episode 1 start in red, green, blue order." width="320" height="240"><p>Episode 1 · step 30<b>Red · green · blue</b></p></div></div>
+       </div>
+       <div class="rc-findings"><p>Swapped / current MSE <strong>2.27×</strong></p><p>Largest increase at row 4, column 4 <b>0.050 → 0.589</b></p></div></article></div>
+      <div class="rc-keyline"><span class="rc-scale">Cell MSE · lower is better <span>0</span><i aria-hidden="true"></i><span>0.60</span></span><span><i class="rc-bracket" aria-hidden="true"></i> Block region</span></div>
+      <details class="rc-details"><summary>Probe protocol and error metric</summary><div>
+        <p>Both nodes cover writes 0–63 (steps 0–315). The decoder’s target is a centered 13-write median of whitened visual features.</p>
+        <p>Each cell averages squared error over 128 channels. Across 64 writes, the six outlined foreground cells have mean errors of 0.055 (current) and 0.233 (swapped). Across all 16 equally weighted cells, the means are 0.050 and 0.132.</p>
+        <p>Both demonstrations come from the encoder training set. The thumbnails show their layouts at step 30. <a href="assets/probe/figure-s3.webp">Open Supplementary Figure S3</a> · <a href="assets/probe/recall-errors.csv" download>Download cell errors (CSV)</a></p>
+      </div></details>
+    </div>
+  </div></section>
+<section id="systems" class="sys-section" aria-labelledby="sys-title">
+ <div class="wrap section">
+  <h2 class="section-title" id="sys-title" data-reveal="ink">Training time and online storage</h2>
+  <div class="sys-board" data-systems>
+   <div class="sys-toolbar"><div class="sys-modes chapter-switch" role="group" aria-label="System profile"><button type="button" data-sys-mode="train" aria-pressed="true">Training a policy</button><button type="button" data-sys-mode="online" aria-pressed="false">Online memory</button></div><button type="button" class="sys-replay" data-sys-replay>Replay</button></div>
+   <div class="sys-profile sys-content" data-profile="train">
+    <div class="sys-lead"><strong class="sys-magnitude" data-sys-headline>7.1×</strong><div><h3>faster policy steps with caching</h3><p>At 64 writes, caching also reduces peak GPU memory by 35.5%. With fixed writers and preprocessing, cache and replay yield identical policy gradients on the same minibatch.</p></div></div>
+    <div class="sys-key"><span><i></i>Joint writer–policy training</span><span><i></i>Cached policy training</span></div>
+    <div class="sys-figures"><figure class="sys-measure"><figcaption>Policy step time <span>(ms)</span></figcaption><div class="sys-run"><span>16 writes</span><div><div class="sys-datarow"><span class="sr-only">Joint writer–policy training</span><span class="sys-rail"><i style="width:34.5440%"></i></span><strong>431.8</strong></div><div class="sys-datarow"><span class="sr-only">Cached policy training</span><span class="sys-rail"><i style="width:13.2080%"></i></span><strong>165.1</strong></div></div></div><div class="sys-run"><span>64 writes</span><div><div class="sys-datarow"><span class="sr-only">Joint writer–policy training</span><span class="sys-rail"><i style="width:98.4000%"></i></span><strong>1,230.0</strong></div><div class="sys-datarow"><span class="sr-only">Cached policy training</span><span class="sys-rail"><i style="width:13.9280%"></i></span><strong>174.1</strong></div></div></div></figure><figure class="sys-measure"><figcaption>Peak GPU memory <span>(GiB)</span></figcaption><div class="sys-run"><span>16 writes</span><div><div class="sys-datarow"><span class="sr-only">Joint writer–policy training</span><span class="sys-rail"><i style="width:61.7778%"></i></span><strong>27.8</strong></div><div class="sys-datarow"><span class="sr-only">Cached policy training</span><span class="sys-rail"><i style="width:61.1111%"></i></span><strong>27.5</strong></div></div></div><div class="sys-run"><span>64 writes</span><div><div class="sys-datarow"><span class="sr-only">Joint writer–policy training</span><span class="sys-rail"><i style="width:94.6667%"></i></span><strong>42.6</strong></div><div class="sys-datarow"><span class="sr-only">Cached policy training</span><span class="sys-rail"><i style="width:61.1111%"></i></span><strong>27.5</strong></div></div></div></figure></div>
+    <p class="sys-meta">One H20 GPU, batch size 8. Times are medians over 12 steps after warmup.</p>
+   </div>
+   <div class="sys-profile sys-content" data-profile="online" hidden>
+    <div class="sys-lead"><strong class="sys-magnitude">38.8%</strong><div><h3>less memory with on-demand merging</h3><p>Above 12 active Long nodes, the oldest four aligned siblings merge. Both trees retain the full history. On-demand writes take 7.86 ms and reads 0.034 ms (medians).</p></div></div>
+    <div class="sys-key"><span><i></i>Immediate merging</span><span><i></i>On-demand merging</span></div>
+    <div class="sys-figures"><figure class="sys-measure"><figcaption>Dynamic state <span>(MiB)</span></figcaption><div class="sys-run"><span>Full history</span><div><div class="sys-datarow"><span class="sr-only">Immediate merging</span><span class="sys-rail"><i style="width:93.1400%"></i></span><strong>46.6</strong></div><div class="sys-datarow"><span class="sr-only">On-demand merging</span><span class="sys-rail"><i style="width:57.0200%"></i></span><strong>28.5</strong></div></div></div></figure><figure class="sys-measure"><figcaption>Recall error <span>(MSE)</span></figcaption><div class="sys-run"><span>65–256 writes ago</span><div><div class="sys-datarow"><span class="sr-only">Immediate merging</span><span class="sys-rail"><i style="width:87.3000%"></i></span><strong>0.0873</strong></div><div class="sys-datarow"><span class="sr-only">On-demand merging</span><span class="sys-rail"><i style="width:67.0000%"></i></span><strong>0.0670</strong></div></div></div></figure></div>
+    <p class="sys-meta">Storage excludes fixed weights. We profiled 18 RMBench episodes and measured recall over 450 demonstrations. A 12-slot sliding buffer covered 69.3% of the history.</p>
+   </div>
+  </div>
+ </div>
+</section>
+  <section class="film-section section" id="film" aria-labelledby="film-title">
+    <div class="wrap film-grid" data-reading-stop="film">
+      <div data-reveal="heading"><h2 class="section-title" id="film-title">The project film</h2>
+        <div class="chapters" aria-label="Film chapters"><a href="#film-player" data-play="0"><time>00:00</time>Title and authors</a><a href="#film-player" data-play="67"><time>01:07</time>Inside the memory</a><a href="#film-player" data-play="143"><time>02:23</time>Simulation results</a><a href="#film-player" data-play="163.4"><time>02:43</time>Real-robot trials</a><a href="#film-player" data-play="269"><time>04:29</time>Thank you for watching</a></div>
+        <a class="text-action" href="assets/mem-ttt-film-en.mp4" download="Mem-TTT_Project_Film.mp4">Download with English subtitles</a>
+      </div>
+      <div class="player-wrap" data-reveal="board"><video id="film-player" controls playsinline preload="none" poster="assets/film-poster.webp" width="1920" height="1080" aria-label="Mem-TTT narrated project film">
+        <source src="assets/mem-ttt-film.mp4" type="video/mp4">
+        <track id="en-track" label="English" kind="captions" srclang="en" data-src="assets/film-en.vtt" default>
+        <track id="zh-track" label="中文" kind="subtitles" srclang="zh" data-src="assets/film-zh.vtt">
+        <a href="assets/mem-ttt-film.mp4">Open the project film</a>
+      </video></div>
+    </div>
+  </section>
+<section id="citation" class="cite-section" aria-labelledby="citation-title">
+  <div class="wrap cite-wrap">
+    <div class="cite-header" data-reveal="heading">
+      <h2 id="citation-title" class="section-title">Citation</h2>
+      <div class="cite-actions">
+        <button type="button" data-cite-copy hidden>Copy BibTeX</button>
+        <a href="data:application/x-bibtex;charset=utf-8,%40misc%7Bye2026memttt%2C%0A%20%20title%20%3D%20%7B%7BMem-TTT%3A%20Plug-in%20Memory%20for%20Pretrained%20VLAs%20via%20Recall-Supervised%20Test-Time%20Training%7D%7D%2C%0A%20%20author%20%3D%20%7BMingzhe%20Ye%20and%20Xiao%20Xia%20and%20Congsheng%20Xu%20and%20Zhongxi%20Chen%20and%0A%20%20%20%20%20%20%20%20%20%20%20%20Jianbo%20Zhou%20and%20Wenchao%20Yue%20and%20Xinjun%20Sheng%20and%20Zhijie%20Deng%7D%2C%0A%20%20year%20%3D%20%7B2026%7D%2C%0A%20%20eprint%20%3D%20%7B2611.35793%7D%2C%0A%20%20archivePrefix%20%3D%20%7BarXiv%7D%2C%0A%20%20primaryClass%20%3D%20%7Bcs.RO%7D%2C%0A%20%20url%20%3D%20%7Bhttps%3A%2F%2Farxiv.org%2Fabs%2F2611.35793%7D%0A%7D%0A" download="mem-ttt.bib" data-cite-download>Download .bib</a>
+      </div>
+    </div>
+    <details class="cite-preview"><summary>View BibTeX</summary>
+    <pre class="cite-entry" tabindex="0" aria-label="BibTeX citation"><code data-cite-entry>@misc{ye2026memttt,
+  title = {{Mem-TTT: Plug-in Memory for Pretrained VLAs via Recall-Supervised Test-Time Training}},
+  author = {Mingzhe Ye and Xiao Xia and Congsheng Xu and Zhongxi Chen and
+            Jianbo Zhou and Wenchao Yue and Xinjun Sheng and Zhijie Deng},
+  year = {2026},
+  eprint = {2611.35793},
+  archivePrefix = {arXiv},
+  primaryClass = {cs.RO},
+  url = {https://arxiv.org/abs/2611.35793}
+}</code></pre></details>
+    <div class="cite-feedback"><a data-cite-arxiv href="https://arxiv.org/abs/2611.35793">arXiv:2611.35793</a><p data-cite-status role="status" aria-live="polite" aria-atomic="true"></p></div>
+  </div>
+</section>
+
+</main>
+<footer><div class="wrap footer-inner"><a class="brand" href="#top"><img src="assets/memory-mark.png" width="26" height="26" alt="">Mem-TTT</a><a href="#top">Back to top</a></div></footer>
+<dialog id="architecture-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">Mem-TTT architecture</h2><form method="dialog"><button aria-label="Close architecture diagram">Close</button></form></div><div class="diagram-scroll"><img src="assets/architecture.png" alt="The paper’s complete architecture diagram showing recall-supervised training and hierarchical online inference." width="1719" height="1000"></div><a href="assets/architecture.png" class="original">Open full-size image</a></dialog>
+</body></html>

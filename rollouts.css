@@ -1,0 +1,85 @@
+.rollout-intro {
+  max-width: 46rem;
+  margin-top: 1rem;
+  color: var(--muted);
+  font-size: 1.02rem;
+  line-height: 1.6;
+}
+.rollout-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .5rem;
+  margin: 2rem 0 1.4rem;
+}
+.rollout-tab {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .54rem;
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  font:var(--tab-face);
+  text-decoration: none;
+}
+.rollout-tab img {
+  flex: none;
+  width: clamp(2.3rem, 4vw, 3.5rem);
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+.rollout-tab:hover { background: var(--mist); }
+.rollout-tab[aria-selected="true"] { background: var(--selected); color: var(--ink); border-color: var(--blue); }
+.rollout-figure {
+  display: grid;
+  grid-template-columns: minmax(0, 1.95fr) minmax(15rem, .95fr);
+  align-items: center;
+  gap: clamp(1.5rem, 3.2vw, 3.9rem);
+}
+.rollout-panel[hidden] { display: none; }
+.rollout-figure, .rollout-notes { min-width: 0; }
+.rollout-video { display: block; width: 100%; height: auto; aspect-ratio: 16/9; background: var(--night); }
+.rollout-figure figcaption {
+  border-left: 2px solid var(--rule, #cbd5d9);
+  margin-top: 0;
+  padding-left: .8rem;
+  color: var(--muted);
+  font-size: .93rem;
+  line-height: 1.55;
+}
+.rollout-notes h3 {
+  color: var(--ink);
+  font: 500 clamp(1.65rem, 2.3vw, 2.35rem)/1.07 var(--serif);
+  letter-spacing: -.033em;
+  text-wrap: balance;
+}
+.rollout-notes > p { margin-top: .75rem; font-size: 1rem; line-height: 1.6; }
+.rollout-cue {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.65rem;
+  gap: .6rem;
+  margin-top: .6rem;
+  padding: .35rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--blue);
+  font-weight: 600;
+  font-size: .94rem;
+  text-align: left;
+}
+.rollout-cue:hover { text-decoration: underline; text-underline-offset: .22em; }
+@media (max-width: 880px) {
+  .rollout-figure { grid-template-columns: minmax(0, 1fr); gap: .9rem; }
+  .rollout-notes { max-width: 42rem; }
+  .rollout-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 450px) {
+  .rollout-tabs { margin-top: 1.3rem; gap: .4rem; }
+  .rollout-tab { min-height: 2.85rem; padding: .35rem; gap: .4rem; font-size: .88rem; }
+  .rollout-tab img { width: 2.1rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rollout-tab { transition: background-color .16s ease-out, color .16s ease-out; }
+  .rollout-panel:not([hidden]) .rollout-notes { animation: rollout-panel-appear .24s ease-out both; }
+  @keyframes rollout-panel-appear { from { opacity: 0; transform: translateY(.32rem); } }
+}

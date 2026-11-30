@@ -1,0 +1,295 @@
+WEBVTT
+
+00:05.267 --> 00:06.700
+Watch the red can.
+
+00:07.967 --> 00:10.033
+The robot puts it inside the case.
+
+00:11.000 --> 00:13.167
+Once the lid shuts,
+which can should it pick?
+
+00:13.433 --> 00:14.233
+Red.
+
+00:15.267 --> 00:17.133
+The answer was in an earlier view.
+
+00:17.367 --> 00:20.600
+The closed case alone cannot
+tell us what was inside.
+
+00:20.900 --> 00:23.600
+Test-time training gives
+the policy a memory.
+
+00:23.667 --> 00:28.100
+Each observation writes a key–value
+association into a small network.
+
+00:28.100 --> 00:29.600
+The key predicts a value.
+
+00:29.700 --> 00:32.000
+Comparing it with the target gives a loss.
+
+00:32.767 --> 00:35.333
+Gradient descent changes the fast weights.
+
+00:35.400 --> 00:37.833
+Each change of color
+shows a measured update.
+
+00:38.167 --> 00:40.167
+Watch the covers close and reopen.
+
+00:40.233 --> 00:43.400
+Can a single state retain the first
+cue through all those writes?
+
+00:43.400 --> 00:46.533
+At 128 writes,
+recall is worse than baseline.
+
+00:46.600 --> 00:48.233
+Gradient SNR drops, too.
+
+00:48.233 --> 00:52.467
+Watch the early color cue move
+outside the four most recent writes.
+
+00:53.333 --> 00:56.567
+Mem-TTT merges short
+windows into long memory.
+
+00:56.633 --> 01:01.033
+On Cover Blocks, success rises from
+twenty-one to ninety-six out of a hundred.
+
+01:01.100 --> 01:04.300
+Training memory and policy
+together also costs time.
+
+01:04.367 --> 01:06.767
+Each decision needs its history replayed.
+
+01:07.200 --> 01:09.433
+We train memory before the policy.
+
+01:09.500 --> 01:11.000
+Start with its two inputs.
+
+01:12.100 --> 01:14.100
+Blue carries sixteen visual tokens.
+
+01:14.167 --> 01:17.200
+Amber carries executed actions,
+guided by the scene.
+
+01:17.367 --> 01:19.433
+Each stream has its own fast weights.
+
+01:19.533 --> 01:22.633
+Four gradient updates write
+a short window into them.
+
+01:22.867 --> 01:25.700
+Sixteen spatial anchors
+then read out a summary.
+
+01:25.800 --> 01:28.733
+Staggered writers keep the latest
+four events within reach.
+
+01:29.100 --> 01:31.733
+Now take four non-overlapping
+Short summaries.
+
+01:31.767 --> 01:34.700
+Long merges them at
+matching spatial positions.
+
+01:34.900 --> 01:36.067
+Merge four again.
+
+01:36.133 --> 01:38.867
+Sixteen tokens now span sixty-four writes.
+
+01:39.167 --> 01:41.867
+Both streams feed their short
+and long summaries
+
+01:41.867 --> 01:44.300
+through learned gates
+into the action expert.
+
+01:45.667 --> 01:49.933
+On hardware, it reads first,
+executes forty control steps, then writes.
+
+01:50.233 --> 01:51.900
+How does memory learn what to keep?
+
+01:51.967 --> 01:55.033
+Ask it to recall an earlier
+moment in a demonstration.
+
+01:55.033 --> 01:58.433
+The decoders recover visual
+features and executed actions.
+
+01:58.500 --> 02:01.000
+First train Short,
+then freeze it to train Long.
+
+02:01.100 --> 02:03.533
+Once recall is trained, freeze both writers.
+
+02:03.567 --> 02:06.100
+Cache the summaries
+each decision could already read.
+
+02:06.100 --> 02:08.233
+The policy can train on shuffled decisions,
+
+02:08.233 --> 02:10.067
+seven times faster per step here.
+
+02:10.133 --> 02:11.900
+What did one Long node retain?
+
+02:11.967 --> 02:14.600
+At step eight sixty, ask about step thirty.
+
+02:15.567 --> 02:19.067
+Keep the target fixed and switch
+to another episode’s memory.
+
+02:19.133 --> 02:21.533
+The reconstruction error more than doubles.
+
+02:22.133 --> 02:25.667
+Memory improves success
+on both simulation benchmarks,
+
+02:25.667 --> 02:27.700
+with two different pretrained policies.
+
+02:28.167 --> 02:30.900
+The upper strip follows nine RMBench tasks.
+
+02:30.967 --> 02:35.400
+Below it, sixteen RoboMME tasks
+test memory in different ways.
+
+02:35.967 --> 02:38.400
+Swap only the memory between episodes.
+
+02:38.400 --> 02:41.733
+Success drops from seventy-nine
+to twenty-six percent.
+
+02:41.800 --> 02:44.600
+Can a real robot remember
+where a block started?
+
+02:44.700 --> 02:46.633
+One mat starts with a red block.
+
+02:46.667 --> 02:49.733
+Its identical twin moves onto the empty mat.
+
+02:49.833 --> 02:51.467
+Now the mats look identical.
+
+02:51.567 --> 02:55.633
+Without the initial view, choosing
+the original block is a fifty-fifty guess.
+
+02:55.667 --> 02:58.433
+Mem-TTT can use the starting layout
+
+02:58.433 --> 03:00.833
+to return the original block to the center.
+
+03:01.233 --> 03:04.300
+In the matching task,
+the reference goes into the case.
+
+03:04.367 --> 03:06.433
+Watch the colors before the lids close.
+
+03:09.233 --> 03:11.600
+Red and black call for different choices,
+
+03:11.600 --> 03:13.767
+even though the closed cases look alike.
+
+03:16.233 --> 03:19.967
+In the failed red-reference trial,
+a black can lands on the tray.
+
+03:22.200 --> 03:24.167
+Both trials have the same target.
+
+03:24.200 --> 03:27.300
+Three presses on the left,
+one in the middle, then confirm.
+
+03:28.067 --> 03:29.533
+Watch the left button.
+
+03:30.200 --> 03:31.967
+Four on the right-hand screen.
+
+03:32.067 --> 03:34.433
+That extra press makes the trial fail.
+
+03:38.167 --> 03:40.000
+Compare the final wipe on the left
+
+03:40.000 --> 03:42.833
+with the start of the small
+rubbing strokes on the right.
+
+03:45.133 --> 03:47.367
+Both trials now run at real speed.
+
+03:50.200 --> 03:51.900
+One last dip, then up.
+
+03:53.067 --> 03:54.800
+The left sponge clears the rim.
+
+03:54.900 --> 03:56.433
+The right one keeps rubbing.
+
+03:57.733 --> 04:00.833
+Mem-TTT sets the sponge
+down and opens its hand.
+
+04:07.967 --> 04:11.667
+Across the four tasks,
+success with Mem-TTT reaches
+
+04:11.667 --> 04:15.533
+ninety, eighty-five, fifty-one point one,
+and eighty-five percent.
+
+04:15.767 --> 04:19.667
+That brings the four-task mean
+to seventy-seven point eight percent.
+
+04:21.367 --> 04:23.233
+Mem-TTT remembers
+
+04:23.233 --> 04:24.400
+what the robot saw
+
+04:24.400 --> 04:25.167
+and what it did,
+
+04:25.167 --> 04:28.100
+so an earlier moment can
+still guide the next move.
